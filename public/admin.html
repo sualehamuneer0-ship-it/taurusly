@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Taurusly Admin</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1f23; --muted: #6b6f76;
+    --line: #dedcd6; --accent: #1f4d3a; --accent-ink: #ffffff; --danger: #a8321f; --ok: #1f6b3a;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161a; --panel: #1c1f24; --ink: #ecebe6; --muted: #9a9ea5; --line: #2d3138; --accent: #5fb58a; --accent-ink: #0d1a13; --danger: #ef7d68; --ok: #6fcf93; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); padding: 7px 12px; border-radius: 6px; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.danger { color: var(--danger); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; width: 100%; }
+
+  #login { min-height: 100%; display: grid; place-items: center; padding: 24px; }
+  #login form { width: min(380px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px; display: grid; gap: 12px; }
+  #login h1 { margin: 0 0 4px; font-size: 22px; }
+  #login label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+  .msg { min-height: 1.3em; font-size: 13px; }
+  .msg.err { color: var(--danger); } .msg.ok { color: var(--ok); }
+
+  #app { display: none; min-height: 100%; grid-template-columns: 210px 1fr; }
+  nav { background: var(--panel); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
+  nav h2 { font-size: 17px; margin: 0 8px 14px; }
+  nav button { text-align: left; border: 0; background: none; padding: 9px 10px; }
+  nav button[aria-current="true"] { background: var(--bg); font-weight: 600; }
+  nav .spacer { flex: 1; }
+  nav small { color: var(--muted); padding: 0 10px; word-break: break-all; }
+  main { padding: 20px 24px; min-width: 0; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .bar h3 { margin: 0; font-size: 20px; margin-right: auto; }
+  .bar input { width: 220px; }
+  .wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+  td.long { white-space: normal; min-width: 220px; max-width: 420px; }
+  td input { min-width: 90px; padding: 4px 6px; }
+  td input.saved { border-color: var(--ok); }
+  td input.fail { border-color: var(--danger); }
+  .empty { padding: 28px; color: var(--muted); }
+  .count { color: var(--muted); font-size: 13px; }
+  @media (max-width: 720px) {
+    #app { grid-template-columns: 1fr; }
+    nav { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px; }
+    nav h2, nav .spacer, nav small { display: none; }
+    main { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<section id="login">
+  <form id="loginForm">
+    <h1>Taurusly admin</h1>
+    <div id="cfgFields" hidden>
+      <label>Supabase project URL <input id="cfgUrl" placeholder="https://xxxx.supabase.co"></label>
+      <label>Supabase anon key <input id="cfgKey"></label>
+    </div>
+    <label>Email <input id="email" type="email" autocomplete="username" required></label>
+    <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">Sign in</button>
+    <div class="msg" id="loginMsg" role="status"></div>
+  </form>
+</section>
+
+<div id="app">
+  <nav>
+    <h2>Taurusly</h2>
+    <button data-tab="products">Products</button>
+    <button data-tab="orders">Orders</button>
+    <button data-tab="newsletter_subscribers">Subscribers</button>
+    <button data-tab="chat_logs">Chat logs</button>
+    <div class="spacer"></div>
+    <small id="who"></small>
+    <button id="signOut">Sign out</button>
+  </nav>
+  <main>
+    <div class="bar">
+      <h3 id="title"></h3>
+      <span class="count" id="count"></span>
+      <input id="filter" type="search" placeholder="Filter rows" aria-label="Filter rows">
+      <button id="refresh">Refresh</button>
+      <button id="csv">Export CSV</button>
+      <button id="add" class="primary" hidden>Add product</button>
+    </div>
+    <div class="msg" id="status" role="status"></div>
+    <div class="wrap"><table id="grid"></table><div class="empty" id="empty" hidden></div></div>
+  </main>
+</div>
+
+<!-- config.js is the storefront's Supabase settings (public values). Missing file is fine: the form asks instead. -->
+<script src="config.js" onerror="void 0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  "use strict";
+  var TABS = {
+    products:               { label: "Products",    editable: true,  order: "id" },
+    orders:                 { label: "Orders",      editable: true,  order: "created_at" },
+    newsletter_subscribers: { label: "Subscribers", editable: false, order: "created_at" },
+    chat_logs:              { label: "Chat logs",   editable: false, order: "created_at" }
+  };
+  var LOCKED = { id: 1, created_at: 1, updated_at: 1, user_id: 1 };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var sb = null, tab = "products", rows = [], cols = [];
+
+  // ---- find Supabase settings from config.js without knowing its variable names
+  function findConfig() {
+    var url = "", key = "";
+    Object.keys(window).forEach(function (k) {
+      var v = window[k];
+      if (typeof v === "string") {
+        if (/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(v)) url = url || v;
+        if (/^(eyJ|sb_publishable_)/.test(v)) key = key || v;
+      } else if (v && typeof v === "object" && !(v instanceof Node) && k !== "window" && k !== "document") {
+        try {
+          Object.keys(v).forEach(function (p) {
+            var s = v[p];
+            if (typeof s !== "string") return;
+            if (/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(s)) url = url || s;
+            if (/^(eyJ|sb_publishable_)/.test(s)) key = key || s;
+          });
+        } catch (e) { /* cross-origin or getter objects */ }
+      }
+    });
+    return { url: url, key: key };
+  }
+
+  function say(el, text, kind) { el.textContent = text || ""; el.className = "msg" + (kind ? " " + kind : ""); }
+
+  // ---- sign in
+  var cfg = findConfig();
+  if (!cfg.url || !cfg.key) {
+    $("cfgFields").hidden = false;
+    $("cfgUrl").value = localStorage.getItem("tz_url") || "";
+    $("cfgKey").value = localStorage.getItem("tz_key") || "";
+  }
+
+  $("loginForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var url = cfg.url || $("cfgUrl").value.trim(), key = cfg.key || $("cfgKey").value.trim();
+    if (!url || !key) { say($("loginMsg"), "Enter the Supabase URL and anon key.", "err"); return; }
+    sb = window.supabase.createClient(url, key);
+    say($("loginMsg"), "Signing in…");
+    var r = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+    if (r.error) { say($("loginMsg"), r.error.message, "err"); return; }
+    if (!cfg.url) { localStorage.setItem("tz_url", url); localStorage.setItem("tz_key", key); }
+    $("who").textContent = r.data.user.email;
+    $("login").style.display = "none";
+    $("app").style.display = "grid";
+    openTab("products");
+  });
+
+  $("signOut").addEventListener("click", async function () {
+    await sb.auth.signOut();
+    location.reload();
+  });
+
+  // ---- tabs and data
+  document.querySelectorAll("nav [data-tab]").forEach(function (b) {
+    b.addEventListener("click", function () { openTab(b.dataset.tab); });
+  });
+  $("refresh").addEventListener("click", function () { openTab(tab); });
+  $("filter").addEventListener("input", draw);
+
+  async function openTab(name) {
+    tab = name;
+    document.querySelectorAll("nav [data-tab]").forEach(function (b) {
+      b.setAttribute("aria-current", b.dataset.tab === name ? "true" : "false");
+    });
+    $("title").textContent = TABS[name].label;
+    $("add").hidden = name !== "products";
+    $("filter").value = "";
+    say($("status"), "Loading…");
+    var q = sb.from(name).select("*").limit(1000);
+    var r = await q.order(TABS[name].order, { ascending: false });
+    if (r.error) r = await sb.from(name).select("*").limit(1000); // order column may not exist
+    if (r.error) { rows = []; cols = []; draw(); say($("status"), r.error.message, "err"); return; }
+    rows = r.data || [];
+    cols = rows.length ? Object.keys(rows[0]) : [];
+    say($("status"), rows.length ? "" : "No rows returned. If you expected data, your user is probably missing from public.admins.");
+    draw();
+  }
+
+  function cellText(v) { return v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v); }
+
+  function draw() {
+    var grid = $("grid"), term = $("filter").value.trim().toLowerCase();
+    var shown = rows.filter(function (r) {
+      return !term || cols.some(function (c) { return cellText(r[c]).toLowerCase().indexOf(term) !== -1; });
+    });
+    $("count").textContent = shown.length + " of " + rows.length;
+    grid.textContent = "";
+    $("empty").hidden = shown.length > 0;
+    $("empty").textContent = rows.length ? "No rows match this filter." : "Nothing here yet.";
+    if (!shown.length) return;
+
+    var editable = TABS[tab].editable && cols.indexOf("id") !== -1;
+    var head = grid.createTHead().insertRow();
+    cols.forEach(function (c) { var th = document.createElement("th"); th.textContent = c; head.appendChild(th); });
+    if (editable && tab === "products") head.appendChild(document.createElement("th"));
+
+    var body = grid.createTBody();
+    shown.forEach(function (row) {
+      var tr = body.insertRow();
+      cols.forEach(function (c) {
+        var td = tr.insertCell(), v = row[c];
+        var isObj = v !== null && typeof v === "object";
+        if (editable && !LOCKED[c] && !isObj) {
+          var inp = document.createElement("input");
+          inp.value = cellText(v);
+          inp.setAttribute("aria-label", c);
+          inp.addEventListener("change", function () { save(row, c, inp); });
+          td.appendChild(inp);
+        } else {
+          var t = cellText(v);
+          if (t.length > 40) td.className = "long";
+          td.textContent = t;
+        }
+      });
+      if (editable && tab === "products") {
+        var del = document.createElement("button");
+        del.className = "danger"; del.textContent = "Delete";
+        del.addEventListener("click", function () { remove(row); });
+        tr.insertCell().appendChild(del);
+      }
+    });
+  }
+
+  // convert typed text back to the type the column already holds
+  function coerce(old, text) {
+    if (text === "" && old === null) return null;
+    if (typeof old === "number") { var n = Number(text); return isNaN(n) ? text : n; }
+    if (typeof old === "boolean") return /^(true|1|yes)$/i.test(text);
+    return text;
+  }
+
+  async function save(row, col, inp) {
+    var val = coerce(row[col], inp.value);
+    var patch = {}; patch[col] = val;
+    var r = await sb.from(tab).update(patch).eq("id", row.id).select();
+    inp.classList.remove("saved", "fail");
+    if (r.error || !r.data || !r.data.length) {
+      inp.classList.add("fail");
+      say($("status"), (r.error ? r.error.message : "Not saved: you may not have admin rights.") , "err");
+      inp.value = cellText(row[col]);
+      return;
+    }
+    row[col] = val;
+    inp.classList.add("saved");
+    say($("status"), "Saved " + col + ".", "ok");
+  }
+
+  async function remove(row) {
+    if (!confirm("Delete this product? Customers will no longer be able to order it.")) return;
+    var r = await sb.from("products").delete().eq("id", row.id).select();
+    if (r.error || !r.data || !r.data.length) { say($("status"), r.error ? r.error.message : "Not deleted: you may not have admin rights.", "err"); return; }
+    rows = rows.filter(function (x) { return x.id !== row.id; });
+    draw();
+    say($("status"), "Deleted.", "ok");
+  }
+
+  $("add").addEventListener("click", async function () {
+    var example = cols.filter(function (c) { return !LOCKED[c]; });
+    var hint = example.length ? "Columns: " + example.join(", ") + "\n\n" : "";
+    var raw = prompt(hint + "Paste the new product as JSON, e.g. {\"name\":\"...\",\"price_usd\":10}");
+    if (!raw) return;
+    var obj;
+    try { obj = JSON.parse(raw); } catch (e) { say($("status"), "That is not valid JSON.", "err"); return; }
+    var r = await sb.from("products").insert(obj).select();
+    if (r.error) { say($("status"), r.error.message, "err"); return; }
+    say($("status"), "Product added.", "ok");
+    openTab("products");
+  });
+
+  $("csv").addEventListener("click", function () {
+    if (!rows.length) return;
+    var esc = function (v) { var s = cellText(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    var lines = [cols.join(",")].concat(rows.map(function (r) { return cols.map(function (c) { return esc(r[c]); }).join(","); }));
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    a.download = tab + ".csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+})();
+</script>
+</body>
+</html>
