@@ -41,10 +41,11 @@ supabase/
    `insert into public.admins (user_id) values ('<your-auth-user-uuid>');`
 4. Run locally (needs http, not `file://`): `cd public && python3 -m http.server 8080`.
 
-## Admin panel
-Open `/admin/` on the deployed site. Sign in with a Supabase Auth user that is listed in `public.admins`
+## Admin panels
+Sign in with a Supabase Auth user that is listed in `public.admins`
 (Dashboard → Authentication → Users → add user, then run `insert into public.admins (user_id) values ('<that user id>');`).
-Tabs: Orders (change status), Products (price / active), Subscribers (CSV export), Chat log.
+* `/admin`: spreadsheet-style editor for products (edit, add, delete), orders, subscribers and chat logs, with CSV export.
+* `/admin-orders`: order inbox showing each order's items and customer details, with a status dropdown.
 
 ## Deploy
 * **Vercel:** import the repo at vercel.com/new. `vercel.json` already sets the output folder (`public`), so no framework or build settings are needed. Optionally add env vars `SUPABASE_URL` and `SUPABASE_ANON_KEY` to override `config.js` at build time.

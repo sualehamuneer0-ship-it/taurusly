@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Taurusly Admin</title>
+<meta name="robots" content="noindex"><title>Taurusly Orders</title>
 <style>
 :root{--bg:#F7F5F1;--ink:#161616;--mute:#8a8780;--line:#dcd8d0;--accent:#c4552f;--card:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
@@ -110,7 +110,7 @@ ul{margin:8px 0 0;padding-left:18px}
     if (!S) return login();
     var nav = h("nav", {}, [["orders", "Orders"], ["products", "Products"], ["subscribers", "Subscribers"], ["chat", "Chat log"]].map(function (t) {
       return h("button", { class: t[0] === tab ? "on" : "", text: t[1], on: { click: function () { tab = t[0]; nav.querySelectorAll("button").forEach(function (b) { b.className = ""; }); this.className = "on"; show(); } } }); }));
-    app.replaceChildren(h("header", {}, [h("b", { text: "TAURUSLY ADMIN" }), h("span", { text: S.email }), h("button", { class: "btn alt", text: "Sign out", on: { click: logout } })]), nav);
+    app.replaceChildren(h("header", {}, [h("b", { text: "TAURUSLY ORDERS" }), h("span", { text: S.email }), h("button", { class: "btn alt", text: "Sign out", on: { click: logout } })]), nav);
     show();
   }
   render();
