@@ -53,6 +53,7 @@ Sign in with a Supabase Auth user that is listed in `public.admins`
 * **Backend from CI (optional):** add secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and variable `SUPABASE_PROJECT_REF`.
 
 ## Known limits
+* Footwear, Beauty, Fragrance and Accessories are one-size items (their pages have no size picker). Their "Add" buttons add the item to the main bag at the price stored in `products`; shoes would need a size picker to be sold by size.
 * The product grid and 3D viewer are still rendered from the compiled bundle; the `products` table is the source of truth for **ordering, prices and chat**. Changing a price in the DB changes what customers are charged, but not the number printed on the page until the bundle is updated.
 * Edge functions allow any origin (`_shared/cors.ts`); restrict to your domain once you have one.
 * Orders are cash on delivery; there is no online payment or order-confirmation email yet.

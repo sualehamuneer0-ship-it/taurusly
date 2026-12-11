@@ -32,6 +32,56 @@
   });
   function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
 
+  /* ── Footwear / Beauty / Fragrance / Accessories pages (iframes) → the shared bag ──
+     Their own "Add" buttons only toggled a label. We listen inside each same-origin iframe, look the item up
+     in the products table (so the bag always carries the database price) and add it to the main bag. */
+  var SECTIONS = "footwear,beauty,fragrance,accessories", catalog = null;
+  function norm(s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+  function loadCatalog() {
+    if (!live) return;
+    fetch(C.SUPABASE_URL + "/rest/v1/products?select=id,name,price,currency,sizes,images&is_active=eq.true&collection=in.(" + SECTIONS + ")", { headers: H })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) { catalog = {}; rows.forEach(function (p) { catalog[norm(p.name)] = p; }); })
+      .catch(function () {});
+  }
+  var toastT;
+  function toast(msg) {
+    var n = document.getElementById("tl-toast");
+    if (!n) { n = document.createElement("div"); n.id = "tl-toast"; n.setAttribute("role", "status");
+      n.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100002;background:#161616;color:#fff;padding:11px 18px;border-radius:999px;font:600 13px Inter,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);transition:opacity .25s";
+      document.body.appendChild(n); }
+    n.textContent = msg; n.style.opacity = "1"; clearTimeout(toastT); toastT = setTimeout(function () { n.style.opacity = "0"; }, 2600);
+  }
+  function itemName(btn, doc) {
+    if (btn.id === "buy") { var nm = doc.getElementById("nm"); return nm && nm.textContent; }          // footwear: product shown on screen
+    if (btn.dataset && btn.dataset.name) return btn.dataset.name;                                      // beauty
+    var card = btn.closest(".pc,.card,article,li");                                                    // fragrance / accessories
+    var el = card && card.querySelector("h3,.nm");
+    return el && el.textContent;
+  }
+  function hookFrame(f) {
+    var doc; try { doc = f.contentDocument; } catch (e) { return; }
+    if (!doc || doc.__tlHooked) return; doc.__tlHooked = true;
+    doc.addEventListener("click", function (e) {
+      var btn = e.target.closest && e.target.closest("#buy,.add,.badd"); if (!btn) return;
+      var p = catalog && catalog[norm(itemName(btn, doc))];
+      if (!p) return; // not in the catalog: leave the page's own behaviour alone
+      if (!window.__tlrAddToBag) return;
+      window.__tlrAddToBag({ product: { id: p.id, name: p.name, price: Number(p.price), currency: p.currency,
+        spec: { img: (p.images && p.images.main) || "" }, colors: { Standard: "#8a8780" } }, color: "Standard", size: p.sizes[0] });
+      toast("Added to bag: " + p.name + ". Go back to the shop to check out.");
+    }, true);
+  }
+  function watchFrames() {
+    document.querySelectorAll("iframe").forEach(function (f) { f.addEventListener("load", function () { hookFrame(f); }); hookFrame(f); });
+    new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) {
+      var fs = n.nodeType === 1 ? (n.tagName === "IFRAME" ? [n] : [].slice.call(n.querySelectorAll("iframe"))) : [];
+      fs.forEach(function (f) { f.addEventListener("load", function () { hookFrame(f); }); hookFrame(f); });
+    }); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+  loadCatalog();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchFrames); else watchFrames();
+
   /* ── checkout ── */
   var CSS = ".tlc{position:fixed;inset:0;z-index:100000;background:rgba(22,22,22,.55);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.4 Inter,system-ui,sans-serif;color:#161616}" +
     ".tlc form,.tlc .ok{background:#F7F5F1;width:min(460px,100%);max-height:92vh;overflow:auto;padding:26px;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3)}" +
