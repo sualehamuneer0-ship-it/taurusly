@@ -1,5 +1,4 @@
 -- Taurusly storefront schema
-create extension if not exists pgcrypto;
 
 -- ───────────── helpers ─────────────
 create table public.admins (
