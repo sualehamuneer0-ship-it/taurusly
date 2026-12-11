@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Taurusly Admin</title>
+<style>
+:root{--bg:#F7F5F1;--ink:#161616;--mute:#8a8780;--line:#dcd8d0;--accent:#c4552f;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0}
+header b{font:700 18px 'Space Grotesk',Inter,sans-serif;letter-spacing:.04em}header span{color:var(--mute);margin-left:auto}
+nav{display:flex;gap:6px;padding:12px 20px;flex-wrap:wrap}nav button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit}
+nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{padding:0 20px 40px;max-width:1100px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:160px}.mute{color:var(--mute);font-size:12px}
+button.btn,select,input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff}
+button.btn{cursor:pointer;background:var(--ink);color:#fff;border-color:var(--ink)}button.btn.alt{background:#fff;color:var(--ink)}
+input[type=number]{width:110px}.login{max-width:340px;margin:12vh auto;padding:0 16px}.login input{width:100%;margin:6px 0}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;background:#eee;font-size:12px}.err{color:#b3261e;min-height:1.2em}
+ul{margin:8px 0 0;padding-left:18px}
+</style></head><body>
+<div id="app"></div>
+<script src="../config.js"></script>
+<script>
+(function () {
+  var C = window.TAURUSLY_CONFIG || {}, app = document.getElementById("app"), S = null, tab = "orders";
+  var STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
+  try { S = JSON.parse(sessionStorage.getItem("tl_admin") || "null"); } catch (e) {}
+
+  function h(tag, attrs, kids) {            // tiny DOM builder: text is always set via textContent (no XSS from customer data)
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { k === "on" ? Object.keys(attrs.on).forEach(function (ev) { e.addEventListener(ev, attrs.on[ev]); }) : k === "text" ? e.textContent = attrs[k] : e.setAttribute(k, attrs[k]); });
+    [].concat(kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function api(path, opt) {
+    opt = opt || {};
+    return fetch(C.SUPABASE_URL + path, { method: opt.method || "GET", body: opt.body && JSON.stringify(opt.body),
+      headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + ((S && S.token) || C.SUPABASE_ANON_KEY), "Content-Type": "application/json", Prefer: "return=minimal" } })
+      .then(function (r) { if (r.status === 401) { logout(); throw new Error("Session expired"); }
+        return r.text().then(function (t) { var j = t ? JSON.parse(t) : null; if (!r.ok) throw new Error((j && (j.message || j.error_description)) || r.statusText); return j; }); });
+  }
+  function logout() { S = null; sessionStorage.removeItem("tl_admin"); render(); }
+  function money(n, c) { return c === "PKR" ? "PKR " + Math.round(n).toLocaleString("en-US") : "$" + Number(n).toFixed(2); }
+
+  function login() {
+    var err = h("div", { class: "err" }), email = h("input", { type: "email", placeholder: "Email", required: "", autocomplete: "username" }), pw = h("input", { type: "password", placeholder: "Password", required: "", autocomplete: "current-password" });
+    var f = h("form", { on: { submit: function (ev) {
+      ev.preventDefault(); err.textContent = "";
+      fetch(C.SUPABASE_URL + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: C.SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email: email.value, password: pw.value }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.access_token) throw new Error(j.error_description || j.msg || "Sign-in failed");
+          S = { token: j.access_token, id: j.user.id, email: j.user.email };
+          return api("/rest/v1/admins?select=user_id&user_id=eq." + S.id).then(function (rows) {
+            if (!rows.length) { S = null; throw new Error("This account is not an admin."); }
+            sessionStorage.setItem("tl_admin", JSON.stringify(S)); render();
+          });
+        }).catch(function (e) { err.textContent = e.message; });
+    } } }, [h("h2", { text: "Taurusly Admin" }), email, pw, h("button", { class: "btn", text: "Sign in", style: "width:100%;margin-top:8px" }), err]);
+    app.replaceChildren(h("div", { class: "login" }, f));
+  }
+
+  var views = {
+    orders: function (box) {
+      return api("/rest/v1/orders?select=*,order_items(*)&order=created_at.desc&limit=100").then(function (rows) {
+        if (!rows.length) box.appendChild(h("p", { class: "mute", text: "No orders yet." }));
+        rows.forEach(function (o) {
+          var sel = h("select", { on: { change: function () { api("/rest/v1/orders?id=eq." + o.id, { method: "PATCH", body: { status: sel.value } }).catch(function (e) { alert(e.message); }); } } },
+            STATUSES.map(function (s) { var op = h("option", { value: s, text: s }); if (s === o.status) op.selected = true; return op; }));
+          box.appendChild(h("div", { class: "card" }, [
+            h("div", { class: "row" }, [h("b", { text: o.order_no }), h("span", { class: "mute", text: new Date(o.created_at).toLocaleString() }), h("span", { class: "grow" }), h("b", { text: money(o.total, o.currency) }), sel]),
+            h("div", { text: o.customer_name + " · " + o.phone + " · " + o.email }),
+            h("div", { class: "mute", text: o.address + ", " + o.city + (o.notes ? " — Note: " + o.notes : "") + " · " + o.payment_method.toUpperCase() }),
+            h("ul", {}, (o.order_items || []).map(function (i) { return h("li", { text: i.qty + " × " + i.name + " (" + i.size + (i.color ? ", " + i.color : "") + ") — " + money(i.unit_price, o.currency) + (i.customization ? " · customised: " + JSON.stringify(i.customization) : "") }); }))]));
+        });
+      });
+    },
+    products: function (box) {
+      return api("/rest/v1/products?select=*&order=sort_order").then(function (rows) {
+        rows.forEach(function (p) {
+          var price = h("input", { type: "number", step: "0.01", min: "0", value: p.price }), act = h("input", { type: "checkbox" }); act.checked = p.is_active;
+          var msg = h("span", { class: "mute" });
+          box.appendChild(h("div", { class: "card row" }, [h("div", { class: "grow" }, [h("b", { text: p.name }), h("div", { class: "mute", text: p.id + " · " + p.currency })]), price, h("label", {}, [act, " active"]),
+            h("button", { class: "btn", text: "Save", on: { click: function () { msg.textContent = "…"; api("/rest/v1/products?id=eq." + encodeURIComponent(p.id), { method: "PATCH", body: { price: Number(price.value), is_active: act.checked } }).then(function () { msg.textContent = "Saved"; }).catch(function (e) { msg.textContent = e.message; }); } } }), msg]));
+        });
+      });
+    },
+    subscribers: function (box) {
+      return api("/rest/v1/newsletter_subscribers?select=email,created_at&order=created_at.desc&limit=1000").then(function (rows) {
+        box.appendChild(h("div", { class: "row" }, [h("b", { text: rows.length + " subscribers" }), h("button", { class: "btn alt", text: "Download CSV", on: { click: function () {
+          var csv = "email,subscribed_at\n" + rows.map(function (r) { return '"' + r.email.replace(/"/g, '""') + '",' + r.created_at; }).join("\n");
+          var a = h("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: "subscribers.csv" }); a.click(); } } })]));
+        rows.forEach(function (r) { box.appendChild(h("div", { class: "card row" }, [h("span", { class: "grow", text: r.email }), h("span", { class: "mute", text: new Date(r.created_at).toLocaleDateString() })])); });
+      });
+    },
+    chat: function (box) {
+      return api("/rest/v1/chat_logs?select=*&order=created_at.desc&limit=100").then(function (rows) {
+        if (!rows.length) box.appendChild(h("p", { class: "mute", text: "No chat questions yet." }));
+        rows.forEach(function (r) { box.appendChild(h("div", { class: "card" }, [h("b", { text: r.question }), h("div", { class: "mute", text: r.reply || "" }), h("div", { class: "mute", text: new Date(r.created_at).toLocaleString() })])); });
+      });
+    }
+  };
+
+  function show() {
+    var box = h("main"); app.querySelector("main") && app.querySelector("main").remove(); app.appendChild(box);
+    box.appendChild(h("p", { class: "mute", text: "Loading…" }));
+    var inner = h("div"); views[tab](inner).then(function () { box.replaceChildren(inner); }).catch(function (e) { box.replaceChildren(h("p", { class: "err", text: e.message })); });
+  }
+  function render() {
+    if (!C.SUPABASE_URL || /YOUR-PROJECT-REF/.test(C.SUPABASE_URL)) { app.replaceChildren(h("div", { class: "login" }, [h("h2", { text: "Not configured" }), h("p", { text: "Set SUPABASE_URL and SUPABASE_ANON_KEY in config.js." })])); return; }
+    if (!S) return login();
+    var nav = h("nav", {}, [["orders", "Orders"], ["products", "Products"], ["subscribers", "Subscribers"], ["chat", "Chat log"]].map(function (t) {
+      return h("button", { class: t[0] === tab ? "on" : "", text: t[1], on: { click: function () { tab = t[0]; nav.querySelectorAll("button").forEach(function (b) { b.className = ""; }); this.className = "on"; show(); } } }); }));
+    app.replaceChildren(h("header", {}, [h("b", { text: "TAURUSLY ADMIN" }), h("span", { text: S.email }), h("button", { class: "btn alt", text: "Sign out", on: { click: logout } })]), nav);
+    show();
+  }
+  render();
+})();
+</script></body></html>
