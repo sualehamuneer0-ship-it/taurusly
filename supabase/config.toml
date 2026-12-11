@@ -1,0 +1,22 @@
+project_id = "taurusly"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 15
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+# Both functions validate their own input and are called from the public
+# storefront with the anon key, so the gateway JWT check is switched off.
+[functions.create-order]
+verify_jwt = false
+
+[functions.chat]
+verify_jwt = false

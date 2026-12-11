@@ -1,0 +1,87 @@
+/* Taurusly ⇄ Supabase glue: checkout, newsletter and rail "Add to cart".  No build step, no SDK: plain fetch. */
+(function () {
+  var C = window.TAURUSLY_CONFIG || {};
+  var live = C.SUPABASE_URL && !/YOUR-PROJECT-REF/.test(C.SUPABASE_URL);
+  var H = { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + C.SUPABASE_ANON_KEY, "Content-Type": "application/json" };
+
+  function money(n, cur) { return cur === "PKR" ? "PKR " + Math.round(n).toLocaleString("en-US") : "$" + Number(n).toFixed(0); }
+  function post(path, body, extra) {
+    return fetch(C.SUPABASE_URL + path, { method: "POST", headers: Object.assign({}, H, extra || {}), body: JSON.stringify(body) });
+  }
+
+  /* ── newsletter (form lives inside the accessories iframe, which posts the address up to us) ── */
+  window.addEventListener("message", function (e) {
+    var email = e.data && e.data.tlrNewsletter;
+    if (!live || typeof email !== "string") return;
+    post("/rest/v1/newsletter_subscribers", { email: email.trim().slice(0, 254) },
+      { Prefer: "resolution=ignore-duplicates,return=minimal" }).catch(function () {});
+  });
+
+  /* ── rail hoodies (PKR product pages) → the shared bag ── */
+  window.__tlrCustom = {};
+  document.addEventListener("taurusly:add", function (e) {
+    var d = e.detail || {}, p = d.product, add = window.__tlrAddToBag;
+    if (!p || !add) return;
+    var slug = String(p.name).toLowerCase().replace(/\s+/g, "-");
+    var price = Number(String(p.price).replace(/[^\d.]/g, ""));
+    var custom = d.custom ? Object.assign({ id: "c" + Math.abs(hash(JSON.stringify(d.custom))).toString(36) }, d.custom) : null;
+    var hex = custom && (custom.outer || custom.inner) || "#8a8780";
+    add({ product: { id: slug, name: p.name, price: price, currency: "PKR", spec: { img: p.front }, colors: { Classic: "#8a8780" } },
+          color: "Classic", size: d.size, custom: custom && { id: custom.id, hex: hex } });
+    if (custom) window.__tlrCustom[slug + "-Custom-" + d.size + "-" + custom.id] = d.custom;
+  });
+  function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
+
+  /* ── checkout ── */
+  var CSS = ".tlc{position:fixed;inset:0;z-index:100000;background:rgba(22,22,22,.55);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.4 Inter,system-ui,sans-serif;color:#161616}" +
+    ".tlc form,.tlc .ok{background:#F7F5F1;width:min(460px,100%);max-height:92vh;overflow:auto;padding:26px;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3)}" +
+    ".tlc h3{font:700 22px 'Space Grotesk',Inter,sans-serif;margin:0 0 4px}.tlc p{margin:0 0 14px;color:#8a8780}" +
+    ".tlc label{display:block;font-size:12px;font-weight:500;margin:10px 0 4px}" +
+    ".tlc input,.tlc textarea{width:100%;box-sizing:border-box;border:1px solid #dcd8d0;border-radius:8px;background:#fff;padding:10px 12px;font:inherit}" +
+    ".tlc input:focus,.tlc textarea:focus{outline:2px solid #c4552f;border-color:transparent}" +
+    ".tlc .sum{margin:16px 0;padding:12px;background:#fff;border:1px solid #dcd8d0;border-radius:8px;font-size:13px}.tlc .sum div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}" +
+    ".tlc .row{display:flex;gap:10px;margin-top:16px}.tlc button,.tlc a.b{flex:1;text-align:center;text-decoration:none;cursor:pointer;border:0;border-radius:999px;padding:12px;font:600 14px Inter,sans-serif}" +
+    ".tlc .go{background:#161616;color:#fff}.tlc .go[disabled]{opacity:.5}.tlc .no{background:transparent;border:1px solid #dcd8d0;color:#161616}.tlc .err{color:#b3261e;margin-top:10px;min-height:1em}" +
+    ".tlc .hp{position:absolute;left:-9999px}";
+  function el(html) { var d = document.createElement("div"); d.innerHTML = html; return d.firstElementChild; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  window.__tlrCheckout = function (items) {
+    if (!live) { alert("Checkout isn't connected yet. Add your Supabase URL and anon key in config.js."); return; }
+    if (!document.getElementById("tlc-css")) { var s = document.createElement("style"); s.id = "tlc-css"; s.textContent = CSS; document.head.appendChild(s); }
+    var sum = items.map(function (i) { return "<div><span>" + esc(i.name) + " · " + esc(i.size) + " × " + i.qty + "</span><b>" + money(i.price * i.qty, i.cur) + "</b></div>"; }).join("");
+    var box = el('<div class="tlc" role="dialog" aria-modal="true" aria-label="Checkout"><form>' +
+      "<h3>Checkout</h3><p>Pay cash on delivery. We'll confirm your order by phone or WhatsApp.</p>" +
+      '<div class="sum">' + sum + "</div>" +
+      '<label>Full name<input name="name" required maxlength="100" autocomplete="name"></label>' +
+      '<label>Email<input name="email" type="email" required maxlength="254" autocomplete="email"></label>' +
+      '<label>Phone / WhatsApp<input name="phone" type="tel" required maxlength="25" autocomplete="tel"></label>' +
+      '<label>Address<input name="address" required maxlength="300" autocomplete="street-address"></label>' +
+      '<label>City<input name="city" required maxlength="80" autocomplete="address-level2"></label>' +
+      '<label>Notes (optional)<textarea name="notes" rows="2" maxlength="500"></textarea></label>' +
+      '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+      '<div class="err" role="alert"></div><div class="row"><button type="button" class="no">Cancel</button><button class="go">Place order</button></div></form></div>');
+    document.body.appendChild(box);
+    var f = box.querySelector("form"), err = box.querySelector(".err"), go = box.querySelector(".go");
+    box.querySelector(".no").onclick = function () { box.remove(); };
+    f.onsubmit = function (ev) {
+      ev.preventDefault(); err.textContent = ""; go.disabled = true; go.textContent = "Placing…";
+      var v = Object.fromEntries(new FormData(f).entries());
+      v.items = items.map(function (i) {
+        return { key: i.key, name: i.name, size: i.size, color: i.color, qty: i.qty, custom: window.__tlrCustom[i.key] || null };
+      });
+      post("/functions/v1/create-order", v).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.error || "Something went wrong.");
+          var nos = res.j.orders.map(function (o) { return o.order_no; }).join(", ");
+          var wa = "https://wa.me/" + (C.WHATSAPP || "") + "?text=" + encodeURIComponent("Hi Taurusly, I just placed order " + nos + ".");
+          box.innerHTML = '<div class="ok"><h3>Thank you!</h3><p>Your order <b>' + esc(nos) + "</b> is in. We'll confirm it shortly.</p>" +
+            '<div class="row"><a class="b no" href="' + wa + '" target="_blank" rel="noopener">Message us on WhatsApp</a><button class="go" id="tlc-done">Done</button></div></div>';
+          box.querySelector("#tlc-done").onclick = function () { location.reload(); }; // clears the bag
+        })
+        .catch(function (e) { err.textContent = e.message; go.disabled = false; go.textContent = "Place order"; });
+    };
+    box.addEventListener("keydown", function (e) { if (e.key === "Escape") box.remove(); });
+    f.querySelector("input").focus();
+  };
+})();
