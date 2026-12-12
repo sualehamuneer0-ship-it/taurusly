@@ -59,6 +59,10 @@
     var el = card && card.querySelector("h3,.nm");
     return el && el.textContent;
   }
+  function chosenSize(btn, doc, p) {                       // footwear page has its own size picker
+    var on = btn.id === "buy" && doc.querySelector("#sizes button.on"), v = on && on.textContent.trim();
+    return v && p.sizes.indexOf(v) >= 0 ? v : p.sizes[0];
+  }
   function hookFrame(f) {
     var doc; try { doc = f.contentDocument; } catch (e) { return; }
     if (!doc || doc.__tlHooked) return; doc.__tlHooked = true;
@@ -68,7 +72,7 @@
       if (!p) return; // not in the catalog: leave the page's own behaviour alone
       if (!window.__tlrAddToBag) return;
       window.__tlrAddToBag({ product: { id: p.id, name: p.name, price: Number(p.price), currency: p.currency,
-        spec: { img: (p.images && p.images.main) || "" }, colors: { Standard: "#8a8780" } }, color: "Standard", size: p.sizes[0] });
+        spec: { img: (p.images && (p.images.main || p.images.front)) || "assets/fragrance-bottle.svg" }, colors: { Standard: "#8a8780" } }, color: "Standard", size: chosenSize(btn, doc, p) });
       toast("Added to bag: " + p.name + ". Go back to the shop to check out.");
     }, true);
   }

@@ -52,6 +52,17 @@ Sign in with a Supabase Auth user that is listed in `public.admins`
 * **Site:** repo Settings → Pages → Source: *GitHub Actions*. Optionally add repo variables `SUPABASE_URL` and `SUPABASE_ANON_KEY` so the workflow fills `config.js` for you.
 * **Backend from CI (optional):** add secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and variable `SUPABASE_PROJECT_REF`.
 
+## Adding products without touching the design
+Sign in at `/admin` and click **Add product**. Pick the section (main hoodie/zip, hoodie page, footwear, beauty, fragrance, accessory),
+fill in the name and price, and upload the photos (front, back and side for hoodies and shoes). The photos go to the `product-images`
+Storage bucket and the row is saved in `products`. The `publish` Edge Function then asks Vercel to rebuild, and
+`scripts/build-site.mjs` writes `public/index.html` from `src/index.template.html`, re-using each section's existing markup, so new
+products look exactly like the current ones.
+
+One-time setup for the rebuild: in Vercel go to Project Settings -> Git -> Deploy Hooks, create a hook for `main`, and store its URL
+as the Supabase Edge Function secret `VERCEL_DEPLOY_HOOK`. Until then products are saved but the live site only changes on the next deploy.
+`public/index.html` in the repo is the fallback copy; edit `src/index.template.html` (not `public/index.html`) for layout changes.
+
 ## Known limits
 * Footwear, Beauty, Fragrance and Accessories are one-size items (their pages have no size picker). Their "Add" buttons add the item to the main bag at the price stored in `products`; shoes would need a size picker to be sold by size.
 * The product grid and 3D viewer are still rendered from the compiled bundle; the `products` table is the source of truth for **ordering, prices and chat**. Changing a price in the DB changes what customers are charged, but not the number printed on the page until the bundle is updated.

@@ -95,6 +95,7 @@
       <input id="filter" type="search" placeholder="Filter rows" aria-label="Filter rows">
       <button id="refresh">Refresh</button>
       <button id="csv">Export CSV</button>
+      <button id="publish" hidden title="Rebuild the live storefront with the latest products">Publish changes</button>
       <button id="add" class="primary" hidden>Add product</button>
     </div>
     <div class="msg" id="status" role="status"></div>
@@ -161,6 +162,12 @@
     if (r.error) { say($("loginMsg"), r.error.message, "err"); return; }
     if (!cfg.url) { localStorage.setItem("tz_url", url); localStorage.setItem("tz_key", key); }
     $("who").textContent = r.data.user.email;
+    window.__tlAdmin = {
+      sb: sb, url: url, key: key,
+      rows: function () { return rows; },
+      refresh: function () { return openTab("products"); },
+      say: function (t, kind) { say($("status"), t, kind); }
+    };
     $("login").style.display = "none";
     $("app").style.display = "grid";
     openTab("products");
@@ -185,6 +192,7 @@
     });
     $("title").textContent = TABS[name].label;
     $("add").hidden = name !== "products";
+    $("publish").hidden = name !== "products";
     $("filter").value = "";
     say($("status"), "Loading…");
     var q = sb.from(name).select("*").limit(1000);
@@ -263,7 +271,7 @@
     }
     row[col] = val;
     inp.classList.add("saved");
-    say($("status"), "Saved " + col + ".", "ok");
+    say($("status"), "Saved " + col + ". Click Publish changes to update the live site.", "ok");
   }
 
   async function remove(row) {
@@ -272,20 +280,17 @@
     if (r.error || !r.data || !r.data.length) { say($("status"), r.error ? r.error.message : "Not deleted: you may not have admin rights.", "err"); return; }
     rows = rows.filter(function (x) { return x.id !== row.id; });
     draw();
-    say($("status"), "Deleted.", "ok");
+    say($("status"), "Deleted. Click Publish changes to update the live site.", "ok");
   }
 
-  $("add").addEventListener("click", async function () {
-    var example = cols.filter(function (c) { return !LOCKED[c]; });
-    var hint = example.length ? "Columns: " + example.join(", ") + "\n\n" : "";
-    var raw = prompt(hint + "Paste the new product as JSON, e.g. {\"name\":\"...\",\"price_usd\":10}");
-    if (!raw) return;
-    var obj;
-    try { obj = JSON.parse(raw); } catch (e) { say($("status"), "That is not valid JSON.", "err"); return; }
-    var r = await sb.from("products").insert(obj).select();
-    if (r.error) { say($("status"), r.error.message, "err"); return; }
-    say($("status"), "Product added.", "ok");
-    openTab("products");
+  $("add").addEventListener("click", function () { window.TLProductForm.open(); });
+
+  $("publish").addEventListener("click", async function () {
+    var btn = $("publish"); btn.disabled = true;
+    say($("status"), "Publishing…");
+    var r = await window.TLProductForm.publish();
+    btn.disabled = false;
+    say($("status"), r.ok ? "Publishing started. The live site updates in about a minute." : r.text, r.ok ? "ok" : "err");
   });
 
   $("csv").addEventListener("click", function () {
@@ -300,5 +305,6 @@
   });
 })();
 </script>
+<script src="admin-product-form.js"></script>
 </body>
 </html>
