@@ -3982,7 +3982,6 @@ V.jsxs("div",{className:"d2-toggle",role:"group","aria-label":"View",children:[
 V.jsx("button",{className:side==="front"?"on":"",onClick:()=>setYaw(toFront),children:V.jsx("span",{children:"FRONT"})}),
 V.jsx("button",{className:side==="back"?"on":"",onClick:()=>setYaw(toBack),children:V.jsx("span",{children:"SIDE"})})]}),
 V.jsx("div",{className:"d2-sizes",children:sizes.map(y=>V.jsx("button",{className:y===u?"on":"",onClick:()=>{f(y);setWarn(!1)},children:y},y))}),
-V.jsxs("button",{className:"d2-czbtn"+(cz?" on":""),onClick:()=>setCz(x=>!x),"aria-expanded":cz,children:["CUSTOMIZE",custom?" •":""]}),
 cz&&V.jsxs("div",{className:"d2-cz",children:[
 pal.length>0&&V.jsxs("div",{className:"cz-sec",children:[V.jsx("h4",{children:"Colour mix"}),
 pal.map((q,k)=>V.jsxs("div",{className:"cz-row",children:[V.jsxs("label",{className:"cz-sw",style:{background:tints[k]||rgb2hex(q)},children:[V.jsx("input",{type:"color",value:tints[k]||rgb2hex(q),onChange:g=>setT(k,g.target.value),"aria-label":CZN[k]})]}),
@@ -4451,6 +4450,8 @@ button,a,input{touch-action:manipulation}
 </style>
 
 <style id="tl-patch">
+/* customization removed (hoodie page panel + 3D viewer button) */
+.cz-toggle,#tlr-cz,.d2-czbtn,.d2-cz{display:none!important}
 /* top ticker: continuous marquee in the nav's top strip */
 .nav-util.tl-ticker{display:block!important;overflow:hidden;padding:0!important;gap:0;position:relative}
 .tl-ticker-track{display:flex;width:max-content;height:100%;align-items:center;animation:tlTick 40s linear infinite;will-change:transform}
