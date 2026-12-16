@@ -126,6 +126,16 @@
       field("Colour name", el("input", { id: "pf_colname", maxlength: "40", placeholder: "e.g. Midnight black" })),
       field("Colour", el("input", { id: "pf_colhex", type: "color", value: "#222222" }))
     ]));
+    var more = el("div", { id: "pf_more" });
+    form.appendChild(el("div", { "data-for": "showcase" }, [more, el("button", { type: "button", text: "+ Add another colour" })]));
+    more.nextSibling.addEventListener("click", function () {
+      more.appendChild(el("div", { class: "photo xcol" }, [
+        field("Colour name", el("input", { class: "xn", maxlength: "40" })),
+        field("Swatch", el("input", { class: "xh", type: "color", value: "#888888" })),
+        field("Front photo *", el("input", { class: "xf", type: "file", accept: "image/jpeg,image/png,image/webp" })),
+        field("Back photo", el("input", { class: "xb", type: "file", accept: "image/jpeg,image/png,image/webp" }))
+      ]));
+    });
     form.appendChild(el("div", { class: "row", "data-for": "footwear" }, [
       field("Short line under the name", el("input", { id: "pf_subtitle", maxlength: "40", placeholder: "e.g. Air Cushion" })),
       field("Accent colour", el("input", { id: "pf_accent", type: "color", value: "#ff5a3c" }))
@@ -184,6 +194,7 @@
       });
       box.appendChild(el("div", { class: "photo" }, [el("span", { text: p[1] + (p[2] ? " *" : "") }), prev, inp]));
     });
+    if ($("pf_more")) $("pf_more").textContent = "";
     msg("");
   }
 
@@ -222,6 +233,19 @@
       files[role] = f;
     }
 
+    var extra = [];
+    if (current === "showcase") {
+      var boxes = dlg.querySelectorAll(".xcol"), seen = [$("pf_colname").value.trim()];
+      if (boxes.length && !seen[0]) return msg("Name the first colour too.", "err");
+      for (var k = 0; k < boxes.length; k++) {
+        var q = function (c) { return boxes[k].querySelector(c); };
+        var x = { name: q(".xn").value.trim(), hex: q(".xh").value, front: q(".xf").files[0], back: q(".xb").files[0] };
+        if (!x.name || !x.front || seen.indexOf(x.name) > -1) return msg("Each extra colour needs a different name and a front photo.", "err");
+        if ([x.front, x.back].some(function (f) { return f && (!TYPES[f.type] || f.size > MAX_BYTES); })) return msg("Colour photos must be JPG, PNG or WebP, up to 5 MB.", "err");
+        seen.push(x.name); extra.push(x);
+      }
+    }
+
     busy = true; $("pf_save").disabled = true;
     try {
       // unique id from the name
@@ -248,6 +272,14 @@
         images[roles[j]] = await upload(id, roles[j], files[roles[j]]);
       }
       if (images.front && !images.main) images.main = images.front;
+
+      if (extra.length) spec.colorways = [];
+      for (var m = 0; m < extra.length; m++) {
+        msg("Uploading colour " + extra[m].name + "…");
+        colors[extra[m].name] = extra[m].hex;
+        spec.colorways.push({ name: extra[m].name, img: await upload(id, "c" + m + "-front", extra[m].front),
+          back: extra[m].back ? await upload(id, "c" + m + "-back", extra[m].back) : "" });
+      }
 
       msg("Saving…");
       var last = await A().sb.from("products").select("sort_order").eq("collection", s.collection).order("sort_order", { ascending: false }).limit(1);
