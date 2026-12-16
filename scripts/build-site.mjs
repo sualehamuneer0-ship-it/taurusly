@@ -158,6 +158,30 @@ async function footwear(t, rows) {
     .replace(/Three pairs from the Taurusly line/, `${words[rows.length] || rows.length} pair${rows.length === 1 ? "" : "s"} from the Taurusly line`);
 }
 
+// ── SEO: site address, structured data (JSON-LD), sitemap.xml and robots.txt ──
+// Set SITE_URL in Vercel (for example https://www.yourname.com) once the .com domain is connected.
+const SITE = (process.env.SITE_URL || "https://taurusly.vercel.app").replace(/\/+$/, "");
+function seo(html, products) {
+  html = html.replaceAll("__SITE_URL__", SITE);
+  try {
+    const abs = (u) => (/^https?:/.test(u) ? u : SITE + "/" + String(u).replace(/^\//, ""));
+    const items = products.filter((p) => p.is_active !== false).map((p) => {
+      const im = p.images?.main || p.images?.front;
+      return { "@type": "Product", name: p.name, ...(p.kind ? { category: p.kind } : {}), ...(im ? { image: abs(im) } : {}), brand: { "@type": "Brand", name: "Taurusly" },
+        offers: { "@type": "Offer", price: Number(p.price).toFixed(2), priceCurrency: p.currency, availability: "https://schema.org/InStock", url: SITE + "/" } };
+    });
+    const ld = { "@context": "https://schema.org", "@graph": [
+      { "@type": "Organization", "@id": SITE + "/#org", name: "Taurusly", url: SITE + "/", logo: SITE + "/og-image.jpg" },
+      { "@type": "WebSite", "@id": SITE + "/#site", name: "Taurusly", url: SITE + "/", publisher: { "@id": SITE + "/#org" } },
+      { "@type": "ItemList", name: "Taurusly products", itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, item: it })) } ] };
+    const tag = '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, "\\u003c") + "</script>\n";
+    if (!html.includes("application/ld+json")) html = html.replace("</head>", () => tag + "</head>");
+    writeFileSync("public/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>\n</urlset>\n`);
+    writeFileSync("public/robots.txt", `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin-orders\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  } catch (e) { console.warn("build-site: seo extras skipped:", e.message); }
+  return html;
+}
+
 const textSections = { accessories: ["acc-src", accessories], beauty: ["bty-src", beauty], fragrance: ["fr-src", fragrance], footwear: ["fw-src", footwear] };
 const wholeSections = { rail, catalog: showcase };
 
@@ -174,6 +198,7 @@ async function main() {
       console.log(`build-site: ${collection}: ${rows.length} product(s)`);
     } catch (e) { console.warn(`build-site: ${collection}: kept template (${e.message})`); }
   }
+  html = seo(html, products);
   writeFileSync(OUT, html);
   console.log(`build-site: wrote ${OUT} (${(html.length / 1024).toFixed(0)} KB)`);
 }
