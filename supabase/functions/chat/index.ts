@@ -5,33 +5,32 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, json } from "../_shared/cors.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const WA = Deno.env.get("WHATSAPP_URL") ?? "https://wa.me/923497152899";
 const fmt = (p: any) => `${p.name} — ${p.currency === "PKR" ? "PKR " + Number(p.price).toLocaleString("en-US") : "$" + Number(p.price)}`;
 
 function rules(q: string, products: any[]): string {
   const t = q.toLowerCase();
   const byPrice = [...products].sort((a, b) => a.price - b.price);
   if (/^(hi|hello|hey|salam|assalam|yo)\b/.test(t)) return "Hi, I'm Taurus. Ask me about our hoodies, prices, sizes, shipping or customising your own.";
-  if (/human|whatsapp|contact|phone|call|owner|support/.test(t)) return `You can message the team directly on WhatsApp: ${WA}`;
+  if (/human|whatsapp|contact|phone|call|owner|support/.test(t)) return "I'm Taurus. I can help with hoodies, prices, sizes, delivery and customising.";
   if (/cheap|lowest|affordable|budget/.test(t) && byPrice[0]) return `Our lowest-priced piece is ${fmt(byPrice[0])}.`;
   if (/expensive|priciest|premium|highest/.test(t) && byPrice.length) return `Our top-priced piece is ${fmt(byPrice[byPrice.length - 1])}.`;
-  if (/size|fit|xl|large|medium/.test(t)) return "Open a hoodie and pick your size before adding it to your bag. For fit advice message us on WhatsApp.";
-  if (/ship|deliver|courier/.test(t)) return `Shipping is currently free. For delivery times to your city, ask the team on WhatsApp: ${WA}`;
+  if (/size|fit|xl|large|medium/.test(t)) return "Open a hoodie and pick your size before adding it to your bag.";
+  if (/ship|deliver|courier/.test(t)) return "Shipping is currently free, and cash on delivery is available on every order.";
   if (/custom|design|print|artwork|colou?r/.test(t)) return "Tap a hoodie, then Customize to recolour it and add your own artwork on the front or back.";
   if (/order|buy|checkout|cart|bag|pay/.test(t)) return "Tap a hoodie, choose your size, add it to your bag, then Checkout. We confirm every order, payment is cash on delivery.";
-  if (/return|refund|exchange/.test(t)) return `I don't have the return policy details, please ask on WhatsApp: ${WA}`;
+  if (/return|refund|exchange/.test(t)) return "I don't have the return policy details yet.";
   if (/all|collection|catalog|browse|list|what do you/.test(t)) return "Here's the rail:\n" + products.map((p) => "• " + fmt(p)).join("\n");
   const words = t.split(/\W+/).filter((w) => w.length > 2);
   const hits = products.filter((p) => words.some((w) => `${p.name} ${p.kind} ${p.description}`.toLowerCase().includes(w))).slice(0, 4);
   return hits.length ? "These might be what you're after:\n" + hits.map((p) => "• " + fmt(p)).join("\n")
-    : `I'm not sure about that one. Ask about hoodies, prices, sizes or customising, or message the team on WhatsApp: ${WA}`;
+    : "I'm not sure about that one. Ask about hoodies, prices, sizes, delivery or customising.";
 }
 
 async function llm(messages: any[], products: any[]): Promise<string | null> {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return null;
   const system = `You are Taurus, the shop assistant for Taurusly, a hoodie brand. Be brief and friendly, plain text only (no markdown).
-Only state facts from this catalog and these rules: sizes are per product; payment is cash on delivery; shipping is currently free; customisation (colours + own artwork) is done on the product page; for returns, delivery times or anything unknown, point to WhatsApp ${WA}. Never invent products, prices or policies.
+Only state facts from this catalog and these rules: sizes are per product; payment is cash on delivery; shipping is currently free; customisation (colours + own artwork) is done on the product page; for returns, delivery times or anything unknown, say you don't have that information. Never invent products, prices or policies.
 Catalog:\n${products.map((p) => `- ${fmt(p)} | ${p.kind ?? ""} | sizes ${p.sizes.join("/")} | ${p.description ?? ""}`).join("\n")}`;
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {

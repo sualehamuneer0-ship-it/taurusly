@@ -29,7 +29,7 @@
     add({ product: { id: slug, name: p.name, price: price, currency: "PKR", spec: { img: p.front }, colors: { Classic: "#8a8780" } },
           color: "Classic", size: d.size, custom: custom && { id: custom.id, hex: hex } });
     if (custom) window.__tlrCustom[slug + "-Custom-" + d.size + "-" + custom.id] = d.custom;
-  });
+  }, true); // capture phase: still fires if the event is dispatched without bubbling
   function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }
 
   /* ── Footwear / Beauty / Fragrance / Accessories pages (iframes) → the shared bag ──
@@ -96,6 +96,8 @@
     ".tlc .sum{margin:16px 0;padding:12px;background:#fff;border:1px solid #dcd8d0;border-radius:8px;font-size:13px}.tlc .sum div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}" +
     ".tlc .row{display:flex;gap:10px;margin-top:16px}.tlc button,.tlc a.b{flex:1;text-align:center;text-decoration:none;cursor:pointer;border:0;border-radius:999px;padding:12px;font:600 14px Inter,sans-serif}" +
     ".tlc .go{background:#161616;color:#fff}.tlc .go[disabled]{opacity:.5}.tlc .no{background:transparent;border:1px solid #dcd8d0;color:#161616}.tlc .err{color:#b3261e;margin-top:10px;min-height:1em}" +
+    ".tlc .pay{display:flex;gap:12px;align-items:center;margin-top:14px;padding:12px;border:1.5px solid #161616;border-radius:8px;background:#fff}" +
+    ".tlc .pay .dot{flex:none;width:16px;height:16px;border-radius:50%;border:5px solid #161616;background:#fff}.tlc .pay b{display:block;font-size:14px}.tlc .pay small{color:#8a8780;font-size:12px}" +
     ".tlc .hp{position:absolute;left:-9999px}";
   function el(html) { var d = document.createElement("div"); d.innerHTML = html; return d.firstElementChild; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -105,15 +107,16 @@
     if (!document.getElementById("tlc-css")) { var s = document.createElement("style"); s.id = "tlc-css"; s.textContent = CSS; document.head.appendChild(s); }
     var sum = items.map(function (i) { return "<div><span>" + esc(i.name) + " · " + esc(i.size) + " × " + i.qty + "</span><b>" + money(i.price * i.qty, i.cur) + "</b></div>"; }).join("");
     var box = el('<div class="tlc" role="dialog" aria-modal="true" aria-label="Checkout"><form>' +
-      "<h3>Checkout</h3><p>Pay cash on delivery. We'll confirm your order by phone or WhatsApp.</p>" +
+      "<h3>Checkout</h3><p>We'll confirm your order by phone before it ships.</p>" +
       '<div class="sum">' + sum + "</div>" +
       '<label>Full name<input name="name" required maxlength="100" autocomplete="name"></label>' +
       '<label>Email<input name="email" type="email" required maxlength="254" autocomplete="email"></label>' +
-      '<label>Phone / WhatsApp<input name="phone" type="tel" required maxlength="25" autocomplete="tel"></label>' +
+      '<label>Phone<input name="phone" type="tel" required maxlength="25" autocomplete="tel"></label>' +
       '<label>Address<input name="address" required maxlength="300" autocomplete="street-address"></label>' +
       '<label>City<input name="city" required maxlength="80" autocomplete="address-level2"></label>' +
       '<label>Notes (optional)<textarea name="notes" rows="2" maxlength="500"></textarea></label>' +
       '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+      '<div class="pay"><span class="dot"></span><div><b>Cash on Delivery</b><small>Pay in cash when your order arrives at your door.</small></div></div>' +
       '<div class="err" role="alert"></div><div class="row"><button type="button" class="no">Cancel</button><button class="go">Place order</button></div></form></div>');
     document.body.appendChild(box);
     var f = box.querySelector("form"), err = box.querySelector(".err"), go = box.querySelector(".go");
@@ -128,9 +131,8 @@
         .then(function (res) {
           if (!res.ok) throw new Error(res.j.error || "Something went wrong.");
           var nos = res.j.orders.map(function (o) { return o.order_no; }).join(", ");
-          var wa = "https://wa.me/" + (C.WHATSAPP || "") + "?text=" + encodeURIComponent("Hi Taurusly, I just placed order " + nos + ".");
-          box.innerHTML = '<div class="ok"><h3>Thank you!</h3><p>Your order <b>' + esc(nos) + "</b> is in. We'll confirm it shortly.</p>" +
-            '<div class="row"><a class="b no" href="' + wa + '" target="_blank" rel="noopener">Message us on WhatsApp</a><button class="go" id="tlc-done">Done</button></div></div>';
+          box.innerHTML = '<div class="ok"><h3>Thank you!</h3><p>Your order <b>' + esc(nos) + "</b> is in. We'll confirm it by phone. Please keep the amount ready for cash on delivery.</p>" +
+            '<div class="row"><button class="go" id="tlc-done">Done</button></div></div>';
           box.querySelector("#tlc-done").onclick = function () { location.reload(); }; // clears the bag
         })
         .catch(function (e) { err.textContent = e.message; go.disabled = false; go.textContent = "Place order"; });

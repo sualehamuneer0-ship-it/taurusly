@@ -34,7 +34,7 @@ supabase/
    psql "<connection string>" -f supabase/seed.sql   # or paste seed.sql into the SQL editor
    supabase functions deploy create-order
    supabase functions deploy chat
-   supabase secrets set --env-file .env   # optional (ANTHROPIC_API_KEY, WHATSAPP_URL)
+   supabase secrets set --env-file .env   # optional (ANTHROPIC_API_KEY)
    ```
 2. Put your **Project URL** and **anon key** in `public/config.js` (safe to publish; RLS protects the data).
 3. Make yourself admin (SQL editor, after signing up a user in Auth):
