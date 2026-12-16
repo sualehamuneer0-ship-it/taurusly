@@ -1,6 +1,7 @@
 // POST /functions/v1/publish
 // Admin-only. Asks Vercel to rebuild the storefront so product changes go live (about a minute).
-// Needs the secret VERCEL_DEPLOY_HOOK (a Vercel Deploy Hook URL for the main branch).
+// The deploy hook URL (Vercel -> Settings -> Git -> Deploy Hooks, branch main) comes from the secret
+// VERCEL_DEPLOY_HOOK, or from the locked table private_settings (key VERCEL_DEPLOY_HOOK).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, json } from "../_shared/cors.ts";
 
@@ -18,7 +19,11 @@ Deno.serve(async (req) => {
   const { data: adm } = await db.from("admins").select("user_id").eq("user_id", u.user.id).maybeSingle();
   if (!adm) return json({ error: "Not an admin" }, 403);
 
-  const hook = Deno.env.get("VERCEL_DEPLOY_HOOK");
+  let hook = Deno.env.get("VERCEL_DEPLOY_HOOK") || "";
+  if (!hook) {
+    const { data: s } = await db.from("private_settings").select("value").eq("key", "VERCEL_DEPLOY_HOOK").maybeSingle();
+    hook = s?.value || "";
+  }
   if (!hook) return json({ error: "not_configured" }, 503);
   try {
     const r = await fetch(hook, { method: "POST" });
