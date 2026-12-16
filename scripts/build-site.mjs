@@ -85,6 +85,7 @@ async function showcase(html, rows) {
       const v = await img(r, im) || await local(s[k]);
       if (v) s[k] = v; else delete s[k];
     }
+    if (s.colorways) s.colorways = await Promise.all(s.colorways.map(async (c) => ({ ...c, img: await local(c.img), back: await local(c.back) })));
     list.push({ id: r.id, name: r.name, type: r.type || "hoodie", kind: r.kind || "Hoodie", price: Number(r.price), colors: r.colors || {}, desc: r.description || "", pal: r.spec?.pal || [], sizes: r.sizes, spec: s });
   }
   return html.slice(0, start + 3) + JSON.stringify(list) + html.slice(i + 1);
