@@ -5607,7 +5607,9 @@ header.nav{background:var(--cream-hi)!important}
 #top.tlr-root .item:first-child{margin-left:auto}
 #top.tlr-root .item:last-child{margin-right:auto}
 @media (min-width:721px){
-  #top.tlr-root .rail{width:min(94vw,calc(6*var(--hw,108px) + 5*var(--hg,10px) + 68px))!important}
+  #top.tlr-root .rail{width:min(94vw,calc(6*var(--hw,108px) + 5*var(--hg,10px) + 188px))!important}
+  /* side room so the enlarged hovered hoodie (first and last) is never cut by the rail edge */
+  #top.tlr-root .items{padding-left:94px!important;padding-right:94px!important}
   #top.tlr-root .rail{--hw:clamp(86px,7.4vw,108px);--hg:clamp(4px,.6vw,10px)}
 }
 #top.tlr-root .items > .item{
