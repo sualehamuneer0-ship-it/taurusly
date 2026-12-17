@@ -5152,7 +5152,30 @@ function fill(i){
       if (c.front) { cur.front = c.front; cur.side = c.side || c.front; cur.back = c.back || c.front; } else Object.assign(cur, base);
       cb.querySelectorAll(".tl-sw").forEach(x => x.setAttribute("aria-pressed", x === b));
       cb.querySelector("#tlr-m-colorname").textContent = c.name;
-      mImg.src = cur[side] || cur.front; mImg.alt = cur.name + " – " + c.name + " – " + side;
+      const nextSrc = cur[side] || cur.front; mImg.alt = cur.name + " – " + c.name + " – " + side;
+      /* wipe the new colour in from the bottom to the top (old colour retracts upward, so the two never overlap) */
+      const prevGhost = mImg.parentNode.querySelector(".tl-wipe");
+      if (cb._wipe) { cb._wipe.forEach(x => x.cancel()); cb._wipe = null; }
+      if (prevGhost) { mImg.src = prevGhost.src; prevGhost.remove(); }
+      const ld = new Image(); ld.src = nextSrc;
+      const run = () => {
+        if (cur.color !== c.name) return;
+        if (!mImg.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { mImg.src = nextSrc; return; }
+        const cs = getComputedStyle(mImg);
+        const g = mImg.cloneNode(false); g.removeAttribute("id"); g.className = mImg.className + " tl-wipe"; g.src = nextSrc;
+        g.style.cssText += ";position:absolute;pointer-events:none;left:" + mImg.offsetLeft + "px;top:" + mImg.offsetTop + "px;width:" + mImg.offsetWidth + "px;height:" + mImg.offsetHeight + "px;z-index:2;mix-blend-mode:" + cs.mixBlendMode + ";filter:" + cs.filter + ";opacity:" + cs.opacity;
+        mImg.after(g);
+        const o = {duration: 800, easing: "cubic-bezier(.45,.05,.2,1)", fill: "forwards"};
+        const a = g.animate([{clipPath: "inset(100% 0 0 0)"}, {clipPath: "inset(0 0 0 0)"}], o);
+        const m = mImg.animate([{clipPath: "inset(0 0 0 0)"}, {clipPath: "inset(0 0 100% 0)"}], o);
+        cb._wipe = [a, m];
+        a.onfinish = () => {
+          mImg.src = nextSrc;
+          (mImg.decode ? mImg.decode().catch(() => {}) : Promise.resolve()).then(() => { m.cancel(); g.remove(); if (cb._wipe && cb._wipe[0] === a) cb._wipe = null; });
+        };
+        a.oncancel = () => { g.remove(); };
+      };
+      ld.decode ? ld.decode().then(run, run) : (ld.onload = run);
     }));
   }
   root.querySelector("#tlr-m-side-btn").hidden = !cur.side;
