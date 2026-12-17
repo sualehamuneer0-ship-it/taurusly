@@ -146,8 +146,7 @@
       post("/functions/v1/create-order", v).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
           if (!res.ok) throw new Error(res.j.error || "Something went wrong.");
-          var nos = res.j.orders.map(function (o) { return o.order_no; }).join(", ");
-          box.innerHTML = '<div class="ok"><h3>Thank you!</h3><p>Your order <b>' + esc(nos) + "</b> is in. We'll confirm it by phone. Please keep the amount ready for cash on delivery.</p>" +
+          box.innerHTML = '<div class="ok"><h3>Thank you!</h3><p>Your order is in. We\'ll confirm it by phone. Please keep the amount ready for cash on delivery.</p>' +
             '<div class="row"><button class="go" id="tlc-done">Done</button></div></div>';
           box.querySelector("#tlc-done").onclick = function () { location.reload(); }; // clears the bag
         })

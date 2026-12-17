@@ -2,7 +2,7 @@
 // Validates the bag, re-prices every line from the products table (the client price is never trusted)
 // and stores one order per currency.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders, json } from "../_shared/cors.ts";
+import { corsHeaders, json } from "./cors.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -12,14 +12,26 @@ const str = (v: unknown, min: number, max: number) => {
 };
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+
+// Per-visitor rate limit (counters live in public.rate_limits via rl_hit()). Fails open if the check itself errors.
+const clientIp = (req: Request) =>
+  (req.headers.get("x-forwarded-for")?.split(",")[0] ?? req.headers.get("cf-connecting-ip") ?? "unknown").trim() || "unknown";
+async function allowed(key: string, limit: number, windowSecs: number): Promise<boolean> {
+  try {
+    const { data, error } = await db.rpc("rl_hit", { p_key: key, p_limit: limit, p_window: windowSecs });
+    return error ? true : data !== false;
+  } catch { return true; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
+  if (!(await allowed("order:" + clientIp(req), 6, 600))) return json({ error: "Too many orders from this connection. Please try again in a few minutes." }, 429);
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
 
-  if (body.website) return json({ ok: true, orders: [] }); // honeypot: bots fill this in
+  if (body.website) return json({ ok: true }); // honeypot: bots fill this in
 
   const customer = {
     customer_name: str(body.name, 2, 100),
@@ -71,7 +83,7 @@ Deno.serve(async (req) => {
     groups.set(p.currency, g);
   }
 
-  const created: { order_no: string; total: number; currency: string }[] = [];
+  let placed = 0;
   for (const [currency, g] of groups) {
     const shipping_fee = 0; // free shipping for now; change here once rates are decided
     const total = g.subtotal + shipping_fee;
@@ -85,7 +97,7 @@ Deno.serve(async (req) => {
       await db.from("orders").delete().eq("id", order.id); // don't leave an empty order behind
       return json({ error: "Could not place the order. Please try again." }, 500);
     }
-    created.push({ order_no: order.order_no, total, currency });
+    placed++;
   }
-  return json({ ok: true, orders: created });
+  return json({ ok: true, placed });
 });
