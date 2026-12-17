@@ -26,8 +26,11 @@
     var price = Number(String(p.price).replace(/[^\d.]/g, ""));
     var custom = d.custom ? Object.assign({ id: "c" + Math.abs(hash(JSON.stringify(d.custom))).toString(36) }, d.custom) : null;
     var hex = custom && (custom.outer || custom.inner) || "#8a8780";
-    add({ product: { id: slug, name: p.name, price: price, currency: "PKR", spec: { img: p.front }, colors: { Classic: "#8a8780" } },
-          color: "Classic", size: d.size, custom: custom && { id: custom.id, hex: hex } });
+    var cw = p.color && (p.colorways || []).filter(function (c) { return c.name === p.color; })[0];
+    var colorName = cw ? cw.name : "Classic", colorHex = cw ? cw.hex : "#8a8780", colors = {}; colors[colorName] = colorHex;
+    if (cw) slug += "-" + colorName.toLowerCase();
+    add({ product: { id: slug, name: p.name, price: price, currency: "PKR", spec: { img: p.front }, colors: colors },
+          color: colorName, size: d.size, custom: custom && { id: custom.id, hex: hex } });
     if (custom) window.__tlrCustom[slug + "-Custom-" + d.size + "-" + custom.id] = d.custom;
   }, true); // capture phase: still fires if the event is dispatched without bubbling
   function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; }

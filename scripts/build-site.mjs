@@ -61,7 +61,12 @@ async function rail(html, rows) {
   const list = [];
   for (const r of rows) {
     const front = await img(r, "front", "main");
-    list.push(`{ name:${JSON.stringify(r.name)}, price:${JSON.stringify("PKR " + num(r.price))}, hanger:true, front:${JSON.stringify(front)}, side:${JSON.stringify((await img(r, "side")) || front)}, back:${JSON.stringify((await img(r, "back")) || front)}, realHanger:true }`);
+    // optional colour options: spec.colorways = [{name,hex}, {name,hex,front,side,back}]; the first is the default photo set
+    const cws = Array.isArray(r.spec?.colorways) && r.spec.colorways.length > 1
+      ? await Promise.all(r.spec.colorways.map(async (c) => ({ name: c.name, hex: c.hex, front: await local(c.front), side: await local(c.side), back: await local(c.back) })))
+      : null;
+    const cwTxt = cws ? `, colorways:${JSON.stringify(cws)}` : "";
+    list.push(`{ name:${JSON.stringify(r.name)}, price:${JSON.stringify("PKR " + num(r.price))}, hanger:true, front:${JSON.stringify(front)}, side:${JSON.stringify((await img(r, "side")) || front)}, back:${JSON.stringify((await img(r, "back")) || front)}, realHanger:true${cwTxt} }`);
   }
   const re = /const PRODUCTS = \[[\s\S]*?\];(\s*window\.__TLR_PRODUCTS)/;
   if (!re.test(html)) throw new Error("PRODUCTS array not found");

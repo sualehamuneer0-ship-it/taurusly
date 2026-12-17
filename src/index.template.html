@@ -4472,6 +4472,10 @@ button,a,input{touch-action:manipulation}
 <style id="tl-patch">
 /* customization removed (hoodie page panel + 3D viewer button) */
 .cz-toggle,#tlr-cz,.d2-czbtn,.d2-cz{display:none!important}
+#tlr-m-colorblock{margin:0 0 18px}
+#tlr-m-colors{display:flex;gap:12px;align-items:center}
+#tlr-m-colors .tl-sw{width:30px;height:30px;min-width:30px;padding:0;border-radius:50%;border:1px solid rgba(0,0,0,.25);box-shadow:inset 0 0 0 2px #fff;cursor:pointer}
+#tlr-m-colors .tl-sw[aria-pressed="true"]{outline:2px solid #111;outline-offset:2px}
 /* top ticker: continuous marquee in the nav's top strip */
 .nav-util.tl-ticker{display:block!important;overflow:hidden;padding:0!important;gap:0;position:relative}
 .tl-ticker-track{display:flex;width:max-content;height:100%;align-items:center;animation:tlTick 40s linear infinite;will-change:transform}
@@ -4782,7 +4786,7 @@ document.addEventListener("keydown",function(e){e.key==="Escape"&&!d.hidden&&clo
   if(!old || old.dataset.tlrInstalled==="1") return false;
   old.dataset.tlrInstalled="1"; old.className="tlr-root tlr-prep"; old.innerHTML="<div class=\"stage\" aria-label=\"Hoodie collection\">\n  <div class=\"tlr-heading\"><h2 class=\"tlr-h2\">NEW COLLECTION</h2><span class=\"tlr-hl\">Winter Hoodies</span></div>\n  <div class=\"tlr-reflect\" aria-hidden=\"true\">NEW COLLECTION</div><div class=\"tlr-floor\" aria-hidden=\"true\"></div>\n  <div class=\"rail\"><div class=\"rod\"></div>\n    <button class=\"slide-btn prev\" id=\"tlr-slide-prev\" type=\"button\" aria-label=\"Previous hoodies\">\u2039</button>\n    <div class=\"items\" id=\"tlr-items\"></div>\n    <button class=\"slide-btn next\" id=\"tlr-slide-next\" type=\"button\" aria-label=\"Next hoodies\">\u203a</button>\n  </div><p class=\"caption\" id=\"tlr-caption\" aria-live=\"polite\"></p><div class=\"tlr-clouds\" aria-hidden=\"true\"><i class=\"c c1\"></i><i class=\"c c2\"></i><i class=\"c c3\"></i></div>\n</div>\n<div class=\"overlay\" id=\"tlr-overlay\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"tlr-m-name\">\n  <div class=\"modal\"><button class=\"close\" id=\"tlr-close\" aria-label=\"Close\">Close &times;</button>\n    <div class=\"view\"><img id=\"tlr-m-img\" alt=\"\"></div><div class=\"info\">\n      <div><h2 id=\"tlr-m-name\"></h2><p class=\"price\" id=\"tlr-m-price\"></p></div>\n      <div><p class=\"label\">View</p><div class=\"row\" id=\"tlr-m-side\">\n        <button class=\"chip\" data-side=\"front\" aria-pressed=\"true\">Front</button>\n        <button class=\"chip\" data-side=\"side\" aria-pressed=\"false\" id=\"tlr-m-side-btn\">Side</button>\n        <button class=\"chip\" data-side=\"back\" aria-pressed=\"false\">Back</button>\n      </div></div>\n      <div><p class=\"label\">Size</p><div class=\"row\" id=\"tlr-m-sizes\"></div></div>\n      <button class=\"buy\" id=\"tlr-m-buy\" disabled>Select a size</button><p class=\"tl-cod\">Cash on delivery available</p>\n    </div>\n  </div>\n</div>";
   const root=old;
-  const PRODUCTS = [{ name:"Taurusly Hoodie 01", price:"PKR 8,500", hanger:true, front:"assets/e3c1dee15281.webp", side:"assets/6ae2c266ea1d.webp", back:"assets/c9eafe9f4172.webp", realHanger:true },{ name:"Taurusly Hoodie 02", price:"PKR 8,500", hanger:true, front:"assets/5b7b5cac6169.webp", side:"assets/d579782251f9.webp", back:"assets/54028b0edc0c.webp", realHanger:true },{ name:"Taurusly Hoodie 03", price:"PKR 8,900", hanger:true, front:"assets/2598479fbf42.webp", side:"assets/5d5045f5f6a5.webp", back:"assets/9fe6bd35fb1c.webp", realHanger:true },{ name:"Taurusly Hoodie 04", price:"PKR 8,900", hanger:true, front:"assets/1f27c958cf5c.webp", side:"assets/180c2ce28c28.webp", back:"assets/8929c3f645cb.webp", realHanger:true },{ name:"Taurusly Hoodie 05", price:"PKR 8,500", hanger:true, front:"assets/699fc0aa3eb7.webp", side:"assets/7c86e860af2c.webp", back:"assets/a1e299de4e1b.webp", realHanger:true },{ name:"Taurusly Hoodie 06", price:"PKR 8,500", hanger:true, front:"assets/c313e9015316.webp", side:"assets/a7d7a85ce051.webp", back:"assets/cb926d3e6162.webp", realHanger:true }];
+  const PRODUCTS = [{ name:"Taurusly Hoodie 01", price:"PKR 8,500", hanger:true, front:"assets/e3c1dee15281.webp", side:"assets/6ae2c266ea1d.webp", back:"assets/c9eafe9f4172.webp", realHanger:true },{ name:"Taurusly Hoodie 02", price:"PKR 8,500", hanger:true, front:"assets/5b7b5cac6169.webp", side:"assets/d579782251f9.webp", back:"assets/54028b0edc0c.webp", realHanger:true },{ name:"Taurusly Hoodie 03", price:"PKR 8,900", hanger:true, front:"assets/2598479fbf42.webp", side:"assets/5d5045f5f6a5.webp", back:"assets/9fe6bd35fb1c.webp", realHanger:true, colorways:[{"name": "Green", "hex": "#14503a"}, {"name": "Maroon", "hex": "#6b1426", "front": "assets/9e2fa4c700ee.webp", "side": "assets/2d200d2ca433.webp", "back": "assets/43146ffecf61.webp"}] },{ name:"Taurusly Hoodie 04", price:"PKR 8,900", hanger:true, front:"assets/1f27c958cf5c.webp", side:"assets/180c2ce28c28.webp", back:"assets/8929c3f645cb.webp", realHanger:true },{ name:"Taurusly Hoodie 05", price:"PKR 8,500", hanger:true, front:"assets/699fc0aa3eb7.webp", side:"assets/7c86e860af2c.webp", back:"assets/a1e299de4e1b.webp", realHanger:true },{ name:"Taurusly Hoodie 06", price:"PKR 8,500", hanger:true, front:"assets/c313e9015316.webp", side:"assets/a7d7a85ce051.webp", back:"assets/cb926d3e6162.webp", realHanger:true }];
 
 window.__TLR_PRODUCTS = PRODUCTS;
 const SIZES = ["S","M","L","XL"];
@@ -5128,9 +5132,29 @@ const viewEl = overlay.querySelector(".view");
 let idx = 0, busy = false, closing = false;
 function fill(i){
   idx = i; cur = PRODUCTS[i]; side = "front"; size = null;
+  if (cur._base) Object.assign(cur, cur._base);
   mName.textContent = cur.name;
   mPrice.textContent = cur.price;
   mImg.src = cur.front; mImg.alt = cur.name + " – front";
+  /* colour options: only for hoodies that have spec.colorways (the first one is the default photo set) */
+  const oldCb = root.querySelector("#tlr-m-colorblock"); if (oldCb) oldCb.remove();
+  if (cur.colorways && cur.colorways.length > 1) {
+    if (!cur._base) cur._base = {front: cur.front, side: cur.side, back: cur.back};
+    cur.color = cur.colorways[0].name;
+    cur.colorways.forEach(c => { if (c.front) ["front","side","back"].forEach(k => { if (c[k]) { const im = new Image(); im.src = c[k]; } }); });
+    const cb = document.createElement("div"); cb.id = "tlr-m-colorblock";
+    cb.innerHTML = '<p class="label">Colour: <span id="tlr-m-colorname">' + cur.color + '</span></p><div class="row" id="tlr-m-colors">' +
+      cur.colorways.map((c, k) => '<button type="button" class="tl-sw" data-color="' + c.name + '" aria-label="' + c.name + '" title="' + c.name + '" aria-pressed="' + (k === 0) + '" style="background:' + c.hex + '"></button>').join("") + '</div>';
+    mSizes.parentElement.before(cb);
+    cb.querySelectorAll(".tl-sw").forEach(b => b.addEventListener("click", () => {
+      const c = cur.colorways.find(x => x.name === b.dataset.color), base = cur._base;
+      cur.color = c.name;
+      if (c.front) { cur.front = c.front; cur.side = c.side || c.front; cur.back = c.back || c.front; } else Object.assign(cur, base);
+      cb.querySelectorAll(".tl-sw").forEach(x => x.setAttribute("aria-pressed", x === b));
+      cb.querySelector("#tlr-m-colorname").textContent = c.name;
+      mImg.src = cur[side] || cur.front; mImg.alt = cur.name + " – " + c.name + " – " + side;
+    }));
+  }
   root.querySelector("#tlr-m-side-btn").hidden = !cur.side;
   sideBtns.forEach(b => b.setAttribute("aria-pressed", b.dataset.side === "front"));
   mSizes.innerHTML = SIZES.map(s => `<button class="chip" data-size="${s}" aria-pressed="false">${s}</button>`).join("");
