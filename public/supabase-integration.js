@@ -69,6 +69,19 @@
   function hookFrame(f) {
     var doc; try { doc = f.contentDocument; } catch (e) { return; }
     if (!doc || doc.__tlHooked) return; doc.__tlHooked = true;
+    /* In-page links (href="#", "#shop"...) inside these embedded pages would resolve against the website's own address
+       and load the whole site again inside the frame. Keep them in the page: scroll instead of navigating. */
+    doc.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
+      var h = a.getAttribute("href"); if (!h || h.charAt(0) !== "#") return;
+      e.preventDefault();
+      var t = h.length > 1 ? doc.getElementById(h.slice(1)) : null, label = (a.textContent || "") + " " + (a.getAttribute("aria-label") || "");
+      if (!t && /\bshop\b|collection|new arrivals/i.test(label)) t = doc.getElementById("best-sellers") || doc.querySelector(".grid");
+      try {
+        if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+        else if (/\bhome\b|taurusly/i.test(label)) (doc.scrollingElement || doc.documentElement).scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {}
+    });
     doc.addEventListener("click", function (e) {
       var btn = e.target.closest && e.target.closest("#buy,.add,.badd"); if (!btn) return;
       var p = catalog && catalog[norm(itemName(btn, doc))];
