@@ -167,6 +167,10 @@ async function footwear(t, rows) {
 // ── SEO: site address, structured data (JSON-LD), sitemap.xml and robots.txt ──
 // SITE_URL is set in Vercel to https://taurusly.com; this is the fallback.
 const SITE = (process.env.SITE_URL || "https://taurusly.com").replace(/\/+$/, "");
+// Real store policy (owner-confirmed): 7-day returns at the customer's cost; Pakistan-only delivery, PKR 200 flat, 5 to 7 days.
+const RETURN_POLICY = { "@type": "MerchantReturnPolicy", applicableCountry: "PK", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/ReturnShippingFees", returnShippingFeesAmount: { "@type": "MonetaryAmount", value: 200, currency: "PKR" } };
+const SHIPPING = { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: 200, currency: "PKR" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK" }, deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: 5, maxValue: 7, unitCode: "DAY" } } };
+
 function seo(html, products) {
   html = html.replaceAll("__SITE_URL__", SITE);
   try {
@@ -174,7 +178,7 @@ function seo(html, products) {
     const items = products.filter((p) => p.is_active !== false).map((p) => {
       const im = p.images?.main || p.images?.front;
       return { "@type": "Product", name: p.name, ...(p.kind ? { category: p.kind } : {}), ...(im ? { image: abs(im) } : {}), ...(p.description ? { description: p.description } : {}), brand: { "@type": "Brand", name: "Taurusly" },
-        offers: { "@type": "Offer", price: Number(p.price).toFixed(2), priceCurrency: p.currency, availability: "https://schema.org/InStock", url: SITE + "/" } };
+        offers: { "@type": "Offer", price: Number(p.price).toFixed(2), priceCurrency: p.currency, availability: "https://schema.org/InStock", url: SITE + "/", hasMerchantReturnPolicy: RETURN_POLICY, shippingDetails: SHIPPING } };
     });
     const ld = { "@context": "https://schema.org", "@graph": [
       { "@type": "Organization", "@id": SITE + "/#org", name: "Taurusly", url: SITE + "/", logo: SITE + "/og-image.jpg" },
