@@ -164,8 +164,8 @@ async function footwear(t, rows) {
 }
 
 // ── SEO: site address, structured data (JSON-LD), sitemap.xml and robots.txt ──
-// Set SITE_URL in Vercel (for example https://www.yourname.com) once the .com domain is connected.
-const SITE = (process.env.SITE_URL || "https://taurusly.vercel.app").replace(/\/+$/, "");
+// SITE_URL is set in Vercel to https://taurusly.com; this is the fallback.
+const SITE = (process.env.SITE_URL || "https://taurusly.com").replace(/\/+$/, "");
 function seo(html, products) {
   html = html.replaceAll("__SITE_URL__", SITE);
   try {

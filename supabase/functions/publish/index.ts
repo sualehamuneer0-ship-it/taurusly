@@ -1,14 +1,20 @@
 // POST /functions/v1/publish
 // Admin-only. Asks Vercel to rebuild the storefront so product changes go live (about a minute).
-// The deploy hook URL (Vercel -> Settings -> Git -> Deploy Hooks, branch main) comes from the secret
-// VERCEL_DEPLOY_HOOK, or from the locked table private_settings (key VERCEL_DEPLOY_HOOK).
+// The deploy hook URL comes from the secret VERCEL_DEPLOY_HOOK, or from the locked table private_settings.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders, json } from "../_shared/cors.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-Deno.serve(async (req) => {
+const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -32,4 +38,14 @@ Deno.serve(async (req) => {
     return json({ error: "Could not reach Vercel" }, 502);
   }
   return json({ ok: true });
+};
+
+// CORS: only the real site may call these from a browser. Extra origins can be added with the ALLOWED_ORIGINS secret (comma separated).
+const ALLOWED = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://taurusly.com,https://www.taurusly.com").split(",").map((s) => s.trim()).filter(Boolean);
+Deno.serve(async (req: Request) => {
+  const res = await handler(req);
+  const origin = req.headers.get("origin") ?? "";
+  res.headers.set("Access-Control-Allow-Origin", ALLOWED.includes(origin) ? origin : ALLOWED[0]);
+  res.headers.append("Vary", "Origin");
+  return res;
 });

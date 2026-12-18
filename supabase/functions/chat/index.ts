@@ -56,7 +56,7 @@ async function allowed(key: string, limit: number, windowSecs: number): Promise<
   } catch { return true; }
 }
 
-Deno.serve(async (req) => {
+const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!(await allowed("chat:" + clientIp(req), 25, 60))) return json({ error: "Too many messages, please wait a minute." }, 429);
@@ -75,4 +75,14 @@ Deno.serve(async (req) => {
 
   await db.from("chat_logs").insert({ question: last.content, reply }); // best effort
   return json({ reply });
+};
+
+// CORS: only the real site may call these from a browser. Extra origins can be added with the ALLOWED_ORIGINS secret (comma separated).
+const ALLOWED = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://taurusly.com,https://www.taurusly.com").split(",").map((s) => s.trim()).filter(Boolean);
+Deno.serve(async (req: Request) => {
+  const res = await handler(req);
+  const origin = req.headers.get("origin") ?? "";
+  res.headers.set("Access-Control-Allow-Origin", ALLOWED.includes(origin) ? origin : ALLOWED[0]);
+  res.headers.append("Vary", "Origin");
+  return res;
 });

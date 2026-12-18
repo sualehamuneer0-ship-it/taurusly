@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /admin-orders
 
-Sitemap: https://taurusly.vercel.app/sitemap.xml
+Sitemap: https://taurusly.com/sitemap.xml
