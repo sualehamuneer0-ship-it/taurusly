@@ -1,0 +1,39 @@
+// Visible, crawlable text for the storefront: an "About Taurusly" block plus every active product with its description.
+// It is rendered from the products table at build time, so new products added in the admin appear here automatically.
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = (p) => (p.currency === "PKR" ? "PKR " + Math.round(Number(p.price)).toLocaleString("en-US") : "$" + Number(p.price).toFixed(0));
+const GROUPS = [
+  ["Hoodies", ["rail", "catalog"]],
+  ["Footwear", ["footwear"]],
+  ["Fragrance", ["fragrance"]],
+  ["Beauty", ["beauty"]],
+  ["Accessories", ["accessories"]],
+];
+
+export function aboutSection(products) {
+  const live = products.filter((p) => p.is_active !== false);
+  const blocks = GROUPS.map(([title, cols]) => {
+    const rows = live.filter((p) => cols.includes(p.collection)).sort((a, b) => cols.indexOf(a.collection) - cols.indexOf(b.collection) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
+    if (!rows.length) return "";
+    return `<h3>${esc(title)}</h3><ul>${rows.map((p) => `<li><b>${esc(p.name)}</b> <span class="tl-ab-price">${esc(money(p))}</span>${p.description ? `<br>${esc(p.description)}` : ""}</li>`).join("")}</ul>`;
+  }).join("");
+  return `<!--TL_ABOUT_START--><section id="about" class="tl-about" aria-label="About Taurusly"><style>
+.tl-about{background:#1f1a15;color:#e9e5dc;font-family:Inter,system-ui,sans-serif;padding:56px 24px 96px;border-top:1px solid rgba(233,229,220,.12)}
+.tl-about .tl-ab-in{max-width:980px;margin:0 auto}
+.tl-about h1{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500;font-size:clamp(24px,3.4vw,36px);line-height:1.15;margin:0 0 18px;color:#f0e6d4}
+.tl-about h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500;font-size:20px;margin:34px 0 10px;color:#f0e6d4}
+.tl-about h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;margin:28px 0 10px;color:#8f8b83}
+.tl-about p,.tl-about li{font-size:15px;line-height:1.65;color:#cfcac0;max-width:70ch}
+.tl-about ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px 28px}
+.tl-about li{margin:0}.tl-about li b{color:#f0e6d4;font-weight:600}.tl-ab-price{color:#8f8b83;margin-left:6px}
+@media(max-width:600px){.tl-about{padding:44px 18px 110px}.tl-about ul{grid-template-columns:1fr}}
+</style><div class="tl-ab-in">
+<h1>Taurusly: heavyweight hoodies, footwear, fragrance and more</h1>
+<p>Taurusly is a clothing brand built around the hoodie. Our hoodies are made from heavyweight cotton, garment dyed and cut to drape, and produced in small runs.</p>
+<p>Alongside the hoodies you will find footwear, fragrance, beauty and accessories from the same range.</p>
+<h2>How ordering works</h2>
+<p>Choose your size, add the piece to your bag and place your order. We confirm every order by phone and you pay cash on delivery. If you have a question, message us on WhatsApp.</p>
+<h2>The range</h2>
+${blocks}
+</div></section><!--TL_ABOUT_END-->`;
+}

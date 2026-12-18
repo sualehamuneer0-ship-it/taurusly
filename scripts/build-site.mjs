@@ -6,6 +6,7 @@
 //   node scripts/build-site.mjs --json rows.json   # offline: use a saved products array
 //
 // Fail-soft: if Supabase is unreachable or a section's markup is not found, that part keeps what is in the template.
+import { aboutSection } from "./about.mjs";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 
@@ -172,7 +173,7 @@ function seo(html, products) {
     const abs = (u) => (/^https?:/.test(u) ? u : SITE + "/" + String(u).replace(/^\//, ""));
     const items = products.filter((p) => p.is_active !== false).map((p) => {
       const im = p.images?.main || p.images?.front;
-      return { "@type": "Product", name: p.name, ...(p.kind ? { category: p.kind } : {}), ...(im ? { image: abs(im) } : {}), brand: { "@type": "Brand", name: "Taurusly" },
+      return { "@type": "Product", name: p.name, ...(p.kind ? { category: p.kind } : {}), ...(im ? { image: abs(im) } : {}), ...(p.description ? { description: p.description } : {}), brand: { "@type": "Brand", name: "Taurusly" },
         offers: { "@type": "Offer", price: Number(p.price).toFixed(2), priceCurrency: p.currency, availability: "https://schema.org/InStock", url: SITE + "/" } };
     });
     const ld = { "@context": "https://schema.org", "@graph": [
@@ -203,6 +204,7 @@ async function main() {
       console.log(`build-site: ${collection}: ${rows.length} product(s)`);
     } catch (e) { console.warn(`build-site: ${collection}: kept template (${e.message})`); }
   }
+  html = html.replace("<!--TL_ABOUT-->", () => aboutSection(products));
   html = seo(html, products);
   writeFileSync(OUT, html);
   console.log(`build-site: wrote ${OUT} (${(html.length / 1024).toFixed(0)} KB)`);
