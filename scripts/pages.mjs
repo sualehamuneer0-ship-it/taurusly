@@ -38,7 +38,7 @@ footer.tl{background:#1f1a15;color:#e9e5dc;padding:32px 0;font-size:14px}footer.
 
 export function generatePages(products, ctx) {
   const { SITE, RETURN_POLICY, SHIPPING } = ctx;
-  const live = products.filter((p) => p.is_active !== false && (p.images?.main || p.images?.front || Object.values(p.images || {})[0])); // pages need a photo
+  const live = products.filter((p) => p.is_active !== false && !p.spec?.twin && (p.images?.main || p.images?.front || Object.values(p.images || {})[0])); // pages need a photo
   const abs = (u) => (/^https?:/.test(u) ? u : SITE + "/" + String(u).replace(/^\//, ""));
   const imgOf = (p) => { const i = p.images?.main || p.images?.front || Object.values(p.images || {})[0]; return i ? abs(i) : ""; };
   const cats = CATEGORIES.map((c) => ({ ...c, rows: live.filter((p) => c.cols.includes(p.collection)).sort((a, b) => c.cols.indexOf(a.collection) - c.cols.indexOf(b.collection) || (a.sort_order ?? 0) - (b.sort_order ?? 0)) })).filter((c) => c.rows.length);

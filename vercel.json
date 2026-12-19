@@ -85,6 +85,36 @@
       ],
       "destination": "https://taurusly.com/$1",
       "permanent": true
+    },
+    {
+      "source": "/products/taurusly-hoodie-01",
+      "destination": "/products/blue-blossom",
+      "permanent": true
+    },
+    {
+      "source": "/products/taurusly-hoodie-02",
+      "destination": "/products/two-tone-sand",
+      "permanent": true
+    },
+    {
+      "source": "/products/taurusly-hoodie-03",
+      "destination": "/products/forest-zip",
+      "permanent": true
+    },
+    {
+      "source": "/products/taurusly-hoodie-04",
+      "destination": "/products/crth-cream",
+      "permanent": true
+    },
+    {
+      "source": "/products/taurusly-hoodie-05",
+      "destination": "/products/autumn-cat",
+      "permanent": true
+    },
+    {
+      "source": "/products/taurusly-hoodie-06",
+      "destination": "/products/cocoa-sherpa",
+      "permanent": true
     }
   ]
 }

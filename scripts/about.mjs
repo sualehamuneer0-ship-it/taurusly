@@ -29,7 +29,7 @@ export function aboutSection(products) {
   const blocks = GROUPS.map(([title, cols]) => {
     const rows = live.filter((p) => cols.includes(p.collection)).sort((a, b) => cols.indexOf(a.collection) - cols.indexOf(b.collection) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
     if (!rows.length) return "";
-    return `<h3>${rows.some((p) => p.images?.main || p.images?.front) ? `<a href="/${esc(SLUG[title])}">${esc(title)}</a>` : esc(title)}</h3><ul>${rows.map((p) => `<li><b>${p.images?.main || p.images?.front ? `<a href="/products/${esc(p.id)}">${esc(p.name)}</a>` : esc(p.name)}</b> <span class="tl-ab-price">${esc(money(p))}</span>${p.description ? `<br>${esc(short(p))}` : ""}</li>`).join("")}</ul>`;
+    return `<h3>${rows.some((p) => p.images?.main || p.images?.front) ? `<a href="/${esc(SLUG[title])}">${esc(title)}</a>` : esc(title)}</h3><ul>${rows.map((p) => `<li><b>${(p.images?.main || p.images?.front) && !p.spec?.twin ? `<a href="/products/${esc(p.id)}">${esc(p.name)}</a>` : esc(p.name)}</b> <span class="tl-ab-price">${esc(money(p))}</span>${p.description ? `<br>${esc(short(p))}` : ""}</li>`).join("")}</ul>`;
   }).join("");
   return `<!--TL_ABOUT_START--><section id="about" class="tl-about" aria-label="About Taurusly"><style>
 .tl-about{display:none}.tl-about.tl-on{display:block}
