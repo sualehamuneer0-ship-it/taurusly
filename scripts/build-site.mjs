@@ -7,6 +7,8 @@
 //
 // Fail-soft: if Supabase is unreachable or a section's markup is not found, that part keeps what is in the template.
 import { aboutSection, faqJsonLd } from "./about.mjs";
+import { generatePages } from "./pages.mjs";
+let EXTRA_URLS = [];
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 
@@ -187,7 +189,7 @@ function seo(html, products) {
       { "@type": "ItemList", name: "Taurusly products", itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, item: it })) } ] };
     const tag = '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, "\\u003c") + "</script>\n";
     if (!html.includes("application/ld+json")) html = html.replace("</head>", () => tag + "</head>");
-    writeFileSync("public/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>\n</urlset>\n`);
+    writeFileSync("public/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>\n${EXTRA_URLS.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><priority>${u.priority}</priority></url>\n`).join("")}</urlset>\n`);
     writeFileSync("public/robots.txt", `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /admin-orders\n\nSitemap: ${SITE}/sitemap.xml\n`);
   } catch (e) { console.warn("build-site: seo extras skipped:", e.message); }
   return html;
@@ -210,6 +212,7 @@ async function main() {
     } catch (e) { console.warn(`build-site: ${collection}: kept template (${e.message})`); }
   }
   html = html.replace("<!--TL_ABOUT-->", () => aboutSection(products));
+  try { EXTRA_URLS = generatePages(products, { SITE, RETURN_POLICY, SHIPPING }); } catch (e) { console.warn("build-site: section/product pages skipped:", e.message); }
   html = seo(html, products);
   writeFileSync(OUT, html);
   console.log(`build-site: wrote ${OUT} (${(html.length / 1024).toFixed(0)} KB)`);

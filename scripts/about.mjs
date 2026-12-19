@@ -3,6 +3,7 @@
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const money = (p) => (p.currency === "PKR" ? "PKR " + Math.round(Number(p.price)).toLocaleString("en-US") : "$" + Number(p.price).toFixed(0));
 const short = (p) => { let d = String(p.description || ""); const pre = p.name + ": "; if (d.startsWith(pre)) d = d.slice(pre.length); return d.charAt(0).toUpperCase() + d.slice(1); };
+const SLUG = { Hoodies: "hoodies", Footwear: "footwear", Fragrance: "fragrance", Beauty: "beauty", Accessories: "accessories" };
 const GROUPS = [
   ["Hoodies", ["rail", "catalog"]],
   ["Footwear", ["footwear"]],
@@ -28,7 +29,7 @@ export function aboutSection(products) {
   const blocks = GROUPS.map(([title, cols]) => {
     const rows = live.filter((p) => cols.includes(p.collection)).sort((a, b) => cols.indexOf(a.collection) - cols.indexOf(b.collection) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
     if (!rows.length) return "";
-    return `<h3>${esc(title)}</h3><ul>${rows.map((p) => `<li><b>${esc(p.name)}</b> <span class="tl-ab-price">${esc(money(p))}</span>${p.description ? `<br>${esc(short(p))}` : ""}</li>`).join("")}</ul>`;
+    return `<h3><a href="/${esc(SLUG[title])}">${esc(title)}</a></h3><ul>${rows.map((p) => `<li><b><a href="/products/${esc(p.id)}">${esc(p.name)}</a></b> <span class="tl-ab-price">${esc(money(p))}</span>${p.description ? `<br>${esc(short(p))}` : ""}</li>`).join("")}</ul>`;
   }).join("");
   return `<!--TL_ABOUT_START--><section id="about" class="tl-about" aria-label="About Taurusly"><style>
 .tl-about{display:none}.tl-about.tl-on{display:block}
@@ -40,7 +41,7 @@ export function aboutSection(products) {
 .tl-about p,.tl-about li{font-size:15px;line-height:1.65;color:#cfcac0;max-width:70ch}
 .tl-about h3.tl-q{font-size:15px;letter-spacing:0;text-transform:none;font-weight:600;color:#f0e6d4;margin:18px 0 4px}
 .tl-about ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px 28px}
-.tl-about li{margin:0}.tl-about li b{color:#f0e6d4;font-weight:600}.tl-ab-price{color:#8f8b83;margin-left:6px}
+.tl-about li{margin:0}.tl-about li b{color:#f0e6d4;font-weight:600}.tl-about a{color:inherit;text-decoration:none}.tl-about a:hover{text-decoration:underline}.tl-ab-price{color:#8f8b83;margin-left:6px}
 @media(max-width:600px){.tl-about{padding:44px 18px 110px}.tl-about ul{grid-template-columns:1fr}}
 </style><div class="tl-ab-in">
 <h1>Taurusly: heavyweight hoodies in Pakistan, with footwear, fragrance and more</h1>
