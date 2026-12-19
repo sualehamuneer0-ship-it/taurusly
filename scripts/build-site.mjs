@@ -6,7 +6,7 @@
 //   node scripts/build-site.mjs --json rows.json   # offline: use a saved products array
 //
 // Fail-soft: if Supabase is unreachable or a section's markup is not found, that part keeps what is in the template.
-import { aboutSection } from "./about.mjs";
+import { aboutSection, faqJsonLd } from "./about.mjs";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 
@@ -181,7 +181,8 @@ function seo(html, products) {
         offers: { "@type": "Offer", price: Number(p.price).toFixed(2), priceCurrency: p.currency, availability: "https://schema.org/InStock", url: SITE + "/", hasMerchantReturnPolicy: RETURN_POLICY, shippingDetails: SHIPPING } };
     });
     const ld = { "@context": "https://schema.org", "@graph": [
-      { "@type": "Organization", "@id": SITE + "/#org", name: "Taurusly", url: SITE + "/", logo: SITE + "/og-image.jpg" },
+      { "@type": "Organization", "@id": SITE + "/#org", name: "Taurusly", url: SITE + "/", logo: SITE + "/og-image.jpg", contactPoint: { "@type": "ContactPoint", telephone: "+92-327-5874358", contactType: "customer service", areaServed: "PK", availableLanguage: ["en"] } },
+      faqJsonLd(),
       { "@type": "WebSite", "@id": SITE + "/#site", name: "Taurusly", url: SITE + "/", publisher: { "@id": SITE + "/#org" } },
       { "@type": "ItemList", name: "Taurusly products", itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, item: it })) } ] };
     const tag = '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, "\\u003c") + "</script>\n";

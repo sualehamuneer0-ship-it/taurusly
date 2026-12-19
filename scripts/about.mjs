@@ -10,6 +10,18 @@ const GROUPS = [
   ["Accessories", ["accessories"]],
 ];
 
+// Facts here are the store's real policies (owner-confirmed). Keep in step with RETURN_POLICY / SHIPPING in build-site.mjs.
+export const FAQ = [
+  ["Do you deliver across Pakistan?", "Yes. We deliver anywhere in Pakistan for a flat PKR 200, and orders usually arrive in 5 to 7 days after we confirm them."],
+  ["Can I pay cash on delivery?", "Yes. Every order is cash on delivery. We call to confirm your order, and you pay when it arrives."],
+  ["What is your return policy?", "You can return an item within 7 days of receiving it. Return shipping is paid by the customer (PKR 200)."],
+  ["What sizes do the hoodies come in?", "Our hoodies come in sizes S to XL. Choose your size on the product before adding it to your bag."],
+  ["What are Taurusly hoodies made of?", "Heavyweight cotton, garment dyed and cut to drape. They are produced in small runs."],
+  ["How do I look after a garment-dyed hoodie?", "Wash it cold and inside out, and dry it away from direct heat. Garment dyeing means colours soften gently with wear."],
+  ["How can I contact Taurusly?", "Message us on WhatsApp on +92 327 5874358. We also confirm every order by phone."],
+];
+export const faqJsonLd = () => ({ "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
+
 export function aboutSection(products) {
   const live = products.filter((p) => p.is_active !== false);
   const blocks = GROUPS.map(([title, cols]) => {
@@ -24,15 +36,18 @@ export function aboutSection(products) {
 .tl-about h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500;font-size:20px;margin:34px 0 10px;color:#f0e6d4}
 .tl-about h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;margin:28px 0 10px;color:#8f8b83}
 .tl-about p,.tl-about li{font-size:15px;line-height:1.65;color:#cfcac0;max-width:70ch}
+.tl-about h3.tl-q{font-size:15px;letter-spacing:0;text-transform:none;font-weight:600;color:#f0e6d4;margin:18px 0 4px}
 .tl-about ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px 28px}
 .tl-about li{margin:0}.tl-about li b{color:#f0e6d4;font-weight:600}.tl-ab-price{color:#8f8b83;margin-left:6px}
 @media(max-width:600px){.tl-about{padding:44px 18px 110px}.tl-about ul{grid-template-columns:1fr}}
 </style><div class="tl-ab-in">
-<h1>Taurusly: heavyweight hoodies, footwear, fragrance and more</h1>
+<h1>Taurusly: heavyweight hoodies in Pakistan, with footwear, fragrance and more</h1>
 <p>Taurusly is a clothing brand built around the hoodie. Our hoodies are made from heavyweight cotton, garment dyed and cut to drape, and produced in small runs.</p>
 <p>Alongside the hoodies you will find footwear, fragrance, beauty and accessories from the same range.</p>
 <h2>How ordering works</h2>
 <p>Choose your size, add the piece to your bag and place your order. We confirm every order by phone and you pay cash on delivery. If you have a question, message us on WhatsApp.</p>
+<h2>Questions we get asked</h2>
+${FAQ.map(([q, a]) => `<h3 class="tl-q">${esc(q)}</h3><p>${esc(a)}</p>`).join("")}
 <h2>The range</h2>
 ${blocks}
 </div></section><!--TL_ABOUT_END-->`;
