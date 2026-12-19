@@ -184,7 +184,7 @@ function seo(html, products) {
         offers: { "@type": "Offer", price: Number(p.price).toFixed(2), priceCurrency: p.currency, availability: "https://schema.org/InStock", url: SITE + "/", hasMerchantReturnPolicy: RETURN_POLICY, shippingDetails: SHIPPING } };
     });
     const ld = { "@context": "https://schema.org", "@graph": [
-      { "@type": "Organization", "@id": SITE + "/#org", name: "Taurusly", url: SITE + "/", logo: SITE + "/og-image.jpg", sameAs: ["https://www.tiktok.com/@tauruslyofficial"], employee: { "@type": "Person", name: "Hunain Bin Khalid", jobTitle: "CEO" }, email: "tauruslyofficial@gmail.com", contactPoint: { "@type": "ContactPoint", telephone: "+92-327-5874358", email: "tauruslyofficial@gmail.com", contactType: "customer service", areaServed: "PK", availableLanguage: ["en"] } },
+      { "@type": "Organization", "@id": SITE + "/#org", name: "Taurusly", url: SITE + "/", logo: SITE + "/og-image.jpg", sameAs: ["https://www.tiktok.com/@tauruslyofficial"], founder: { "@type": "Person", name: "Hunain Bin Khalid", jobTitle: "CEO and Owner" }, employee: { "@type": "Person", name: "Hunain Bin Khalid", jobTitle: "CEO" }, email: "tauruslyofficial@gmail.com", contactPoint: { "@type": "ContactPoint", telephone: "+92-327-5874358", email: "tauruslyofficial@gmail.com", contactType: "customer service", areaServed: "PK", availableLanguage: ["en"] } },
       faqJsonLd(),
       { "@type": "WebSite", "@id": SITE + "/#site", name: "Taurusly", url: SITE + "/", publisher: { "@id": SITE + "/#org" } },
       { "@type": "ItemList", name: "Taurusly products", itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, item: it })) } ] };

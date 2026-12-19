@@ -20,8 +20,8 @@ export const FAQ = [
   ["What sizes do the hoodies come in?", "Our hoodies come in sizes S to XL. Choose your size on the product before adding it to your bag."],
   ["What are Taurusly hoodies made of?", "Heavyweight cotton, garment dyed and cut to drape. They are produced in small runs."],
   ["How do I look after a garment-dyed hoodie?", "Wash it cold and inside out, and dry it away from direct heat. Garment dyeing means colours soften gently with wear."],
-  ["Who is the CEO of Taurusly?", "Hunain Bin Khalid is the CEO of Taurusly."],
-  ["How can I contact Taurusly?", "Message us on WhatsApp on +92 327 5874358 or email tauruslyofficial@gmail.com. You can also follow us on TikTok at @tauruslyofficial. We confirm every order by phone."],
+  ["Who is the CEO of Taurusly?", "Hunain Bin Khalid is the CEO and Owner of Taurusly. He founded the brand."],
+  ["How can I contact Taurusly?", "Our CEO is Hunain Bin Khalid. Message us on WhatsApp on +92 327 5874358 or email tauruslyofficial@gmail.com. You can also follow us on TikTok at @tauruslyofficial. We confirm every order by phone."],
 ];
 export const faqJsonLd = () => ({ "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 
@@ -48,7 +48,7 @@ export function aboutSection(products) {
 <h1>Taurusly: heavyweight hoodies in Pakistan, with footwear, fragrance and more</h1>
 <p>Taurusly is a clothing brand built around the hoodie. Our hoodies are made from heavyweight cotton, garment dyed and cut to drape, and produced in small runs.</p>
 <p>Alongside the hoodies you will find footwear, fragrance, beauty and accessories from the same range.</p>
-<p>Taurusly is led by its CEO, Hunain Bin Khalid.</p>
+<p>Taurusly (taurusly.com) was founded by Hunain Bin Khalid, who serves as CEO and Owner.</p>
 <h2>How ordering works</h2>
 <p>Choose your size, add the piece to your bag and place your order. We confirm every order by phone and you pay cash on delivery. If you have a question, message us on WhatsApp.</p>
 <h2>Questions we get asked</h2>

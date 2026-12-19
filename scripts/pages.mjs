@@ -57,7 +57,7 @@ export function generatePages(products, ctx) {
 </head><body>
 <header class="tl"><div class="tl-in tl-top"><a class="tl-brand" href="/">Taurusly</a><nav class="tl-nav" aria-label="Shop">${cats.map((c) => `<a href="/${c.slug}">${esc(c.name)}</a>`).join("")}</nav></div></header>
 <main><div class="tl-in">${body}</div></main>
-<footer class="tl"><div class="tl-in"><p><b>Taurusly</b>. Heavyweight hoodies, footwear, fragrance, beauty and accessories.</p><p>Cash on delivery across Pakistan. Delivery PKR 200, usually 5 to 7 days. Returns within 7 days.</p><p>WhatsApp +92 327 5874358 &middot; <a href="mailto:tauruslyofficial@gmail.com">tauruslyofficial@gmail.com</a> &middot; <a href="https://www.tiktok.com/@tauruslyofficial" rel="noopener">TikTok</a></p><p><a href="/">Back to the shop</a></p></div></footer>
+<footer class="tl"><div class="tl-in"><p><b>Taurusly</b>. Heavyweight hoodies, footwear, fragrance, beauty and accessories.</p><p>Cash on delivery across Pakistan. Delivery PKR 200, usually 5 to 7 days. Returns within 7 days.</p><p>&copy; 2026 Taurusly &mdash; Owned and operated by Hunain Bin Khalid (CEO and Owner).</p><p>WhatsApp +92 327 5874358 &middot; <a href="mailto:tauruslyofficial@gmail.com">tauruslyofficial@gmail.com</a> &middot; <a href="https://www.tiktok.com/@tauruslyofficial" rel="noopener">TikTok</a></p><p><a href="/">Back to the shop</a></p></div></footer>
 </body></html>
 `;
 
