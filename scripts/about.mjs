@@ -19,7 +19,7 @@ export const FAQ = [
   ["What sizes do the hoodies come in?", "Our hoodies come in sizes S to XL. Choose your size on the product before adding it to your bag."],
   ["What are Taurusly hoodies made of?", "Heavyweight cotton, garment dyed and cut to drape. They are produced in small runs."],
   ["How do I look after a garment-dyed hoodie?", "Wash it cold and inside out, and dry it away from direct heat. Garment dyeing means colours soften gently with wear."],
-  ["How can I contact Taurusly?", "Message us on WhatsApp on +92 327 5874358. We also confirm every order by phone."],
+  ["How can I contact Taurusly?", "Message us on WhatsApp on +92 327 5874358 or email tauruslyofficial@gmail.com. You can also follow us on TikTok at @tauruslyofficial. We confirm every order by phone."],
 ];
 export const faqJsonLd = () => ({ "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 
