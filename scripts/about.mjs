@@ -2,6 +2,7 @@
 // It is rendered from the products table at build time, so new products added in the admin appear here automatically.
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const money = (p) => (p.currency === "PKR" ? "PKR " + Math.round(Number(p.price)).toLocaleString("en-US") : "$" + Number(p.price).toFixed(0));
+const short = (p) => { let d = String(p.description || ""); const pre = p.name + ": "; if (d.startsWith(pre)) d = d.slice(pre.length); return d.charAt(0).toUpperCase() + d.slice(1); };
 const GROUPS = [
   ["Hoodies", ["rail", "catalog"]],
   ["Footwear", ["footwear"]],
@@ -27,9 +28,10 @@ export function aboutSection(products) {
   const blocks = GROUPS.map(([title, cols]) => {
     const rows = live.filter((p) => cols.includes(p.collection)).sort((a, b) => cols.indexOf(a.collection) - cols.indexOf(b.collection) || (a.sort_order ?? 0) - (b.sort_order ?? 0));
     if (!rows.length) return "";
-    return `<h3>${esc(title)}</h3><ul>${rows.map((p) => `<li><b>${esc(p.name)}</b> <span class="tl-ab-price">${esc(money(p))}</span>${p.description ? `<br>${esc(p.description)}` : ""}</li>`).join("")}</ul>`;
+    return `<h3>${esc(title)}</h3><ul>${rows.map((p) => `<li><b>${esc(p.name)}</b> <span class="tl-ab-price">${esc(money(p))}</span>${p.description ? `<br>${esc(short(p))}` : ""}</li>`).join("")}</ul>`;
   }).join("");
   return `<!--TL_ABOUT_START--><section id="about" class="tl-about" aria-label="About Taurusly"><style>
+.tl-about{display:none}.tl-about.tl-on{display:block}
 .tl-about{background:#1f1a15;color:#e9e5dc;font-family:Inter,system-ui,sans-serif;padding:56px 24px 96px;border-top:1px solid rgba(233,229,220,.12)}
 .tl-about .tl-ab-in{max-width:980px;margin:0 auto}
 .tl-about h1{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500;font-size:clamp(24px,3.4vw,36px);line-height:1.15;margin:0 0 18px;color:#f0e6d4}
@@ -50,5 +52,5 @@ export function aboutSection(products) {
 ${FAQ.map(([q, a]) => `<h3 class="tl-q">${esc(q)}</h3><p>${esc(a)}</p>`).join("")}
 <h2>The range</h2>
 ${blocks}
-</div></section><!--TL_ABOUT_END-->`;
+</div><noscript><style>.tl-about{display:block!important}</style></noscript><script>(function(){var s=document.getElementById("about");if(!s)return;function go(){var r=document.getElementById("root");if(r&&r.offsetHeight>1200&&document.readyState==="complete"){s.classList.add("tl-on");return true}}if(go())return;var t=setInterval(function(){if(go())clearInterval(t)},400);setTimeout(function(){clearInterval(t);s.classList.add("tl-on")},15000)})()</script></section><!--TL_ABOUT_END-->`;
 }
