@@ -178,7 +178,7 @@ function seo(html, products) {
   html = html.replaceAll("__SITE_URL__", SITE);
   try {
     const abs = (u) => (/^https?:/.test(u) ? u : SITE + "/" + String(u).replace(/^\//, ""));
-    const items = products.filter((p) => p.is_active !== false).map((p) => {
+    const items = products.filter((p) => p.is_active !== false && (p.images?.main || p.images?.front)).map((p) => {
       const im = p.images?.main || p.images?.front;
       return { "@type": "Product", name: p.name, ...(p.kind ? { category: p.kind } : {}), ...(im ? { image: abs(im) } : {}), ...(p.description ? { description: p.description } : {}), brand: { "@type": "Brand", name: "Taurusly" },
         offers: { "@type": "Offer", price: Number(p.price).toFixed(2), priceCurrency: p.currency, availability: "https://schema.org/InStock", url: SITE + "/", hasMerchantReturnPolicy: RETURN_POLICY, shippingDetails: SHIPPING } };
