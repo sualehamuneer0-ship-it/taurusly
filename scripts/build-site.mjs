@@ -18,6 +18,7 @@ const jsonFlag = args.indexOf("--json");
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = (n) => Number(n).toLocaleString("en-US");
+const rs = (n) => "Rs. " + num(Math.round(Number(n)));
 const usd = (n) => "$" + (Math.abs(n - Math.round(n)) > 0.004 ? Number(n).toFixed(2) : Math.round(n));
 const words = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
@@ -131,7 +132,7 @@ async function beauty(t, rows) {
   for (const r of rows) {
     const src = await img(r, "main", "front");
     out.push(proto.split(oldName).join(esc(r.name))
-      .replace(/<p class="bprice">[\s\S]*?<\/p>/, `<p class="bprice"><b>${usd(r.price)}</b>${r.spec?.compare_at ? `<s>${usd(r.spec.compare_at)}</s>` : ""}</p>`)
+      .replace(/<p class="bprice">[\s\S]*?<\/p>/, `<p class="bprice"><b>${rs(r.price)}</b>${r.spec?.compare_at ? `<s>${rs(r.spec.compare_at)}</s>` : ""}</p>`)
       .replace(/(<img class="pic" src=")[^"]*(")/, (_, x, y) => x + src + y));
   }
   return spliceCards(t, cards, out);
@@ -161,7 +162,7 @@ async function footwear(t, rows) {
   for (const r of rows) srcs.push(await img(r, "front", "main"));
   const reS = /var SRC=\[[^\]]*\];/, reD = /var D=\[[\s\S]*?\];(?=\s*var hero)/;
   if (!reS.test(t) || !reD.test(t)) throw new Error("footwear arrays not found");
-  const D = rows.map((r) => { const [a, ...b] = r.name.split(" "); return `{a:${JSON.stringify(a)},b:${JSON.stringify(b.join(" "))},s:${JSON.stringify(r.spec?.subtitle || "")},p:${JSON.stringify(usd(r.price))},c:${JSON.stringify(r.spec?.accent || "#ff5a3c")}}`; });
+  const D = rows.map((r) => { const [a, ...b] = r.name.split(" "); return `{a:${JSON.stringify(a)},b:${JSON.stringify(b.join(" "))},s:${JSON.stringify(r.spec?.subtitle || "")},p:${JSON.stringify(rs(r.price))},c:${JSON.stringify(r.spec?.accent || "#ff5a3c")}}`; });
   return t.replace(reS, () => `var SRC=${JSON.stringify(srcs)};`).replace(reD, () => `var D=[${D.join(",")}];`)
     .replace(/Three pairs from the Taurusly line/, `${words[rows.length] || rows.length} pair${rows.length === 1 ? "" : "s"} from the Taurusly line`);
 }
