@@ -34,10 +34,16 @@ main{padding:36px 0 64px}h1{font-family:"Space Grotesk",Inter,system-ui,sans-ser
 .btn{display:inline-block;padding:13px 22px;border-radius:4px;text-decoration:none;font-size:14px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}.btn.p{background:#1f1a15;color:#f0e6d4}.btn.s{border:1px solid #1f1a15}
 ul.facts{padding-left:18px;margin:12px 0}.facts li{margin:4px 0}h2.sec{font-size:20px;margin:34px 0 10px;font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500}
 footer.tl{background:#1f1a15;color:#e9e5dc;padding:32px 0;font-size:14px}footer.tl a{color:#e9e5dc}footer.tl p{margin:4px 0}
+.reviews{margin-top:10px}.rv{border-top:1px solid #d8ccb6;padding:10px 0}.rv p{margin:4px 0}.rv-st{color:#b7791f;letter-spacing:2px}.rv-none{color:#6b6257}
+.rvf{position:relative;margin-top:18px;max-width:520px;display:grid;gap:10px}.rvf h3{margin:0;font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500}.rvf label{display:grid;gap:4px;font-size:14px}.rvf input,.rvf select,.rvf textarea{font:inherit;padding:10px;border:1px solid #c9bda6;border-radius:4px;background:#fffaf0}.rvf button{justify-self:start;border:0;cursor:pointer}.rv-msg{font-size:13px;color:#6b6257;margin:0}
 @media(max-width:720px){.prod{grid-template-columns:1fr;gap:20px}}`;
 
 export function generatePages(products, ctx) {
   const { SITE, RETURN_POLICY, SHIPPING } = ctx;
+  const REVIEWS = Array.isArray(ctx.reviews) ? ctx.reviews : [];
+  const FN = ctx.supabaseUrl ? ctx.supabaseUrl.replace(/\/$/, "") + "/functions/v1/submit-review" : "";
+  const revsOf = (p) => REVIEWS.filter((r) => r.product_id === p.id && r.status !== "pending" && r.status !== "rejected");
+  const stars = (n) => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
   const live = products.filter((p) => p.is_active !== false && !p.spec?.twin && (p.images?.main || p.images?.front || Object.values(p.images || {})[0])); // pages need a photo
   const abs = (u) => (/^https?:/.test(u) ? u : SITE + "/" + String(u).replace(/^\//, ""));
   const imgOf = (p) => { const i = p.images?.main || p.images?.front || Object.values(p.images || {})[0]; return i ? abs(i) : ""; };
@@ -66,7 +72,24 @@ export function generatePages(products, ctx) {
   const waLink = (p) => "https://wa.me/923275874358?text=" + encodeURIComponent(`Hi Taurusly, I would like to order: ${p.name} (${money(p)})`);
   const clip = (s, n = 155) => (s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…");
   const productLd = (p, path) => ({ "@type": "Product", "@id": SITE + path + "#product", name: p.name, ...(p.kind ? { category: p.kind } : {}), ...(imgOf(p) ? { image: imgOf(p) } : {}), ...(p.description ? { description: p.description } : {}), brand: { "@type": "Brand", name: "Taurusly" },
-    offers: { "@type": "Offer", price: Number(p.price).toFixed(2), priceCurrency: p.currency, availability: "https://schema.org/InStock", url: SITE + path, hasMerchantReturnPolicy: RETURN_POLICY, shippingDetails: SHIPPING } });
+    offers: { "@type": "Offer", price: Number(p.price).toFixed(2), priceCurrency: p.currency, availability: "https://schema.org/InStock", url: SITE + path, hasMerchantReturnPolicy: RETURN_POLICY, shippingDetails: SHIPPING },
+    ...(revsOf(p).length ? { aggregateRating: { "@type": "AggregateRating", ratingValue: (revsOf(p).reduce((a, r) => a + r.rating, 0) / revsOf(p).length).toFixed(1), reviewCount: revsOf(p).length, bestRating: 5, worstRating: 1 },
+      review: revsOf(p).map((r) => ({ "@type": "Review", author: { "@type": "Person", name: r.name }, datePublished: String(r.created_at || "").slice(0, 10) || undefined, reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 }, reviewBody: r.comment })) } : {}) });
+
+
+  const reviewBlock = (p) => {
+    const rs_ = revsOf(p);
+    const avg = rs_.length ? (rs_.reduce((a, r) => a + r.rating, 0) / rs_.length).toFixed(1) : "";
+    const list = rs_.length ? `<p class="rv-sum"><b>${avg}</b> / 5 <span class="rv-st">${stars(Math.round(avg))}</span> (${rs_.length} review${rs_.length === 1 ? "" : "s"})</p>` + rs_.map((r) => `<div class="rv"><span class="rv-st">${stars(r.rating)}</span> <b>${esc(r.name)}</b><p>${esc(r.comment)}</p></div>`).join("") : `<p class="rv-none">No reviews yet. Bought this? Be the first to review it.</p>`;
+    const form = FN ? `<form class="rvf" id="rvf" data-fn="${esc(FN)}" data-pid="${esc(p.id)}"><h3>Write a review</h3>
+<label>Your name<input name="name" maxlength="60" required autocomplete="name"></label>
+<label>Rating<select name="rating" required><option value="">Choose</option><option value="5">5 - Excellent</option><option value="4">4 - Good</option><option value="3">3 - OK</option><option value="2">2 - Poor</option><option value="1">1 - Bad</option></select></label>
+<label>Your review<textarea name="comment" rows="4" maxlength="1000" required></textarea></label>
+<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<button class="btn p" type="submit">Submit review</button><p class="rv-msg" id="rvm" role="status">Reviews are checked before they appear on the site.</p></form>
+<script>(function(){var f=document.getElementById("rvf");if(!f)return;f.addEventListener("submit",function(e){e.preventDefault();var m=document.getElementById("rvm"),b=f.querySelector("button");b.disabled=true;m.textContent="Sending…";var d={product_id:f.dataset.pid};["name","rating","comment","website"].forEach(function(k){d[k]=f.elements[k].value});fetch(f.dataset.fn,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){if(x.ok){f.reset();m.textContent="Thank you! Your review will appear once we have checked it."}else{m.textContent=(x.j&&x.j.error)||"Could not send your review.";b.disabled=false}}).catch(function(){m.textContent="Could not send your review. Please try again.";b.disabled=false})})})();</script>` : "";
+    return `<section class="reviews"><h2 class="sec">Customer reviews</h2>${list}${form}</section>`;
+  };
 
   // drop pages from earlier builds so hidden / deleted products and empty sections do not linger
   rmSync("public/products", { recursive: true, force: true });
@@ -93,6 +116,7 @@ export function generatePages(products, ctx) {
 <div><h1>${esc(p.name)}</h1><p class="price">${esc(money(p))}</p>${p.description ? `<p>${esc(p.description)}</p>` : ""}
 <ul class="facts">${sizes ? `<li>Sizes: ${esc(sizes)}</li>` : ""}<li>Cash on delivery across Pakistan</li><li>Delivery PKR 200, usually 5 to 7 days after we confirm your order</li><li>Returns within 7 days (return shipping paid by the customer)</li></ul>
 <div class="btns"><a class="btn p" href="/">Shop on Taurusly</a><a class="btn s" href="${esc(waLink(p))}" rel="noopener">Order on WhatsApp</a></div></div></div>
+${reviewBlock(p)}
 <h2 class="sec">More ${esc(c.name.toLowerCase())}</h2><div class="grid">${c.rows.filter((r) => r.id !== p.id).slice(0, 4).map((r) => `<article class="card"><a class="ph" href="/products/${esc(r.id)}">${imgOf(r) ? `<img src="${esc(imgOf(r))}" alt="${esc(r.name)}" loading="lazy">` : ""}</a><div class="bd"><h2><a href="/products/${esc(r.id)}">${esc(r.name)}</a></h2><p class="pr">${esc(money(r))}</p></div></article>`).join("")}</div>`;
     const desc = clip(`${p.description ? p.description.replace(/\s+/g, " ") + " " : ""}${money(p)}. Cash on delivery across Pakistan.`);
     writeFileSync(`public/products/${p.id}.html`, shell({ title: `${p.name} | Taurusly`, desc, path, ld: [orgLd, productLd(p, path), crumbLd([["Home", "/"], [c.name, "/" + c.slug], [p.name, path]])], body, ogImage: imgOf(p) }));

@@ -83,6 +83,7 @@
     <h2>Taurusly</h2>
     <button data-tab="products">Products</button>
     <button data-tab="orders">Orders</button>
+    <button data-tab="product_reviews">Reviews</button>
     <button data-tab="newsletter_subscribers">Subscribers</button>
     <button data-tab="chat_logs">Chat logs</button>
     <div class="spacer"></div>
@@ -113,6 +114,7 @@
   var TABS = {
     products:               { label: "Products",    editable: true,  order: "id" },
     orders:                 { label: "Orders",      editable: true,  order: "created_at" },
+    product_reviews:        { label: "Reviews",     editable: true,  order: "created_at" },
     newsletter_subscribers: { label: "Subscribers", editable: false, order: "created_at" },
     chat_logs:              { label: "Chat logs",   editable: false, order: "created_at" }
   };
@@ -193,7 +195,7 @@
     });
     $("title").textContent = TABS[name].label;
     $("add").hidden = name !== "products";
-    $("publish").hidden = name !== "products";
+    $("publish").hidden = name !== "products" && name !== "product_reviews";
     $("filter").value = "";
     say($("status"), "Loading…");
     var q = sb.from(name).select("*").limit(1000);
@@ -222,7 +224,7 @@
     var editable = TABS[tab].editable && cols.indexOf("id") !== -1;
     var head = grid.createTHead().insertRow();
     cols.forEach(function (c) { var th = document.createElement("th"); th.textContent = c; head.appendChild(th); });
-    if (editable && tab === "products") head.appendChild(document.createElement("th"));
+    if (editable && (tab === "products" || tab === "product_reviews")) head.appendChild(document.createElement("th"));
 
     var body = grid.createTBody();
     shown.forEach(function (row) {
@@ -247,6 +249,29 @@
         del.className = "danger"; del.textContent = "Delete";
         del.addEventListener("click", function () { remove(row); });
         tr.insertCell().appendChild(del);
+      }
+      if (editable && tab === "product_reviews") {
+        var cell = tr.insertCell();
+        [["Approve", "approved"], ["Reject", "rejected"]].forEach(function (a) {
+          var b = document.createElement("button");
+          b.textContent = a[0];
+          b.addEventListener("click", async function () {
+            var r = await sb.from("product_reviews").update({ status: a[1] }).eq("id", row.id).select();
+            if (r.error || !r.data || !r.data.length) { say($("status"), r.error ? r.error.message : "Not saved.", "err"); return; }
+            row.status = a[1]; draw();
+            say($("status"), "Review " + a[1] + ". Go to Products and click Publish changes to update the live site.", "ok");
+          });
+          cell.appendChild(b);
+        });
+        var d2 = document.createElement("button");
+        d2.className = "danger"; d2.textContent = "Delete";
+        d2.addEventListener("click", async function () {
+          if (!confirm("Delete this review?")) return;
+          var r = await sb.from("product_reviews").delete().eq("id", row.id).select();
+          if (r.error || !r.data || !r.data.length) { say($("status"), r.error ? r.error.message : "Not deleted.", "err"); return; }
+          rows = rows.filter(function (x) { return x.id !== row.id; }); draw();
+        });
+        cell.appendChild(d2);
       }
     });
   }

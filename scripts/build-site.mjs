@@ -22,6 +22,27 @@ const rs = (n) => "Rs. " + num(Math.round(Number(n)));
 const usd = (n) => "$" + (Math.abs(n - Math.round(n)) > 0.004 ? Number(n).toFixed(2) : Math.round(n));
 const words = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
+function supa() {
+  let url = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY;
+  if ((!url || !key) && existsSync("public/config.js")) {
+    const c = readFileSync("public/config.js", "utf8");
+    url ||= c.match(/SUPABASE_URL:\s*"([^"]+)"/)?.[1];
+    key ||= c.match(/SUPABASE_ANON_KEY:\s*"([^"]+)"/)?.[1];
+  }
+  return { url, key };
+}
+// Approved customer reviews only (the table's RLS hides the rest). Fail-soft: no reviews if anything is missing.
+async function loadReviews() {
+  const rf = args.indexOf("--reviews");
+  if (rf >= 0) return JSON.parse(readFileSync(args[rf + 1], "utf8"));
+  try {
+    const { url, key } = supa();
+    if (!url || !key || /YOUR-/.test(url)) return [];
+    const r = await fetch(`${url}/rest/v1/product_reviews?select=product_id,name,rating,comment,created_at,status&status=eq.approved&order=created_at.desc`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+    return r.ok ? await r.json() : [];
+  } catch { return []; }
+}
+
 async function loadProducts() {
   if (jsonFlag >= 0) return JSON.parse(readFileSync(args[jsonFlag + 1], "utf8"));
   let url = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY;
@@ -213,7 +234,7 @@ async function main() {
     } catch (e) { console.warn(`build-site: ${collection}: kept template (${e.message})`); }
   }
   html = html.replace("<!--TL_ABOUT-->", () => aboutSection(products));
-  try { EXTRA_URLS = generatePages(products, { SITE, RETURN_POLICY, SHIPPING }); } catch (e) { console.warn("build-site: section/product pages skipped:", e.message); }
+  try { EXTRA_URLS = generatePages(products, { SITE, RETURN_POLICY, SHIPPING, reviews: await loadReviews(), supabaseUrl: supa().url }); } catch (e) { console.warn("build-site: section/product pages skipped:", e.message); }
   html = seo(html, products);
   writeFileSync(OUT, html);
   console.log(`build-site: wrote ${OUT} (${(html.length / 1024).toFixed(0)} KB)`);
